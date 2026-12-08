@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 import Workspace from "./Workspace";
+const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const slides = [
   {
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85",
@@ -184,7 +185,7 @@ const handleAuthSubmit = async (event) => {
 
   try {
     const response = await fetch(
-      `http://127.0.0.1:8000/auth/${isRegistering ? "register" : "login"}`,
+      `${API}/auth/${isRegistering ? "register" : "login"}`,
       {
         method: "POST",
         headers: {
