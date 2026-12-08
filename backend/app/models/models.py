@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from app.database import Base
 
+
 class User(Base):
     __tablename__ = "users"
 
@@ -15,6 +16,7 @@ class User(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     projects = relationship("Project", back_populates="owner")
+
 
 class Project(Base):
     __tablename__ = "projects"
@@ -40,11 +42,6 @@ class Project(Base):
         cascade="all, delete-orphan"
     )
 
-decisions = relationship(
-    "Decision",
-    back_populates="project",
-    cascade="all, delete-orphan"
-)
 
 class ProjectRequest(Base):
     __tablename__ = "project_requests"
@@ -60,6 +57,7 @@ class ProjectRequest(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     project = relationship("Project", back_populates="requests")
+
 
 class Decision(Base):
     __tablename__ = "decisions"
