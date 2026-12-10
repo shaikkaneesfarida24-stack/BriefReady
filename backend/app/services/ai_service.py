@@ -1,4 +1,5 @@
 
+import time
 import os
 import json
 import urllib.request
@@ -10,7 +11,7 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 MODEL_NAME = "gemini-3.8-flash"
 
 GEMINI_URL = (
-    f"https://generativelanguage.googleapis.com/v1beta/interactions"
+    "https://generativelanguage.googleapis.com/v1beta/interactions"
 )
 
 gemini_opener = urllib.request.build_opener(
@@ -80,32 +81,18 @@ CLASSIFICATION RULES:
 Include every feature, function, user role, and quality
 explicitly requested by the client.
 
-Examples:
-- Student login
-- Online registration
-- Mobile-friendly design
-- Secure platform
-- Faculty dashboard
-
 An explicitly requested feature must NEVER be classified as missing.
 
 2. UNCLEAR REQUIREMENTS
 Use this category only when the client has mentioned something
 but its meaning or expected behavior is ambiguous.
 
-Example:
-Client says: "The system should generate reports."
-
-Unclear detail:
-"What information should the reports contain?"
-
 Do not put technology choices, hosting choices, or backup
 preferences here unless the client has explicitly mentioned
 them ambiguously.
 
 3. MISSING REQUIREMENTS
-Include important project decisions that the client has not
-specified.
+Include important project decisions that the client has not specified.
 
 Examples:
 - Preferred technology stack
@@ -159,104 +146,144 @@ Analyze the client request now.
 """
 
     payload = {
-    "model": MODEL_NAME,
-    "input": prompt,
-    "store": False,
-    "generation_config": {
-        "thinking_level": "medium"
-    },
-    "response_format": {
-        "type": "text",
-        "mime_type": "application/json",
-        "schema": {
-            "type": "object",
-            "properties": {
-                "confirmed_requirements": {
-                    "type": "array",
-                    "items": {"type": "string"}
+        "model": MODEL_NAME,
+        "input": prompt,
+        "store": False,
+        "generation_config": {
+            "thinking_level": "medium"
+        },
+        "response_format": {
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": {
+                "type": "object",
+                "properties": {
+                    "confirmed_requirements": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    },
+                    "unclear_requirements": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    },
+                    "missing_requirements": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    },
+                    "client_questions": {
+                        "type": "array",
+                        "items": {"type": "string"}
+                    },
+                    "completeness_score": {
+                        "type": "number"
+                    }
                 },
-                "unclear_requirements": {
-                    "type": "array",
-                    "items": {"type": "string"}
-                },
-                "missing_requirements": {
-                    "type": "array",
-                    "items": {"type": "string"}
-                },
-                "client_questions": {
-                    "type": "array",
-                    "items": {"type": "string"}
-                },
-                "completeness_score": {
-                    "type": "number"
-                }
-            },
-            "required": [
-                "confirmed_requirements",
-                "unclear_requirements",
-                "missing_requirements",
-                "client_questions",
-                "completeness_score"
-            ]
+                "required": [
+                    "confirmed_requirements",
+                    "unclear_requirements",
+                    "missing_requirements",
+                    "client_questions",
+                    "completeness_score"
+                ]
+            }
         }
     }
-}
 
+    # Retry temporary Gemini API failures up to 3 times.
+    api_result = None
 
-    req = urllib.request.Request(
-        GEMINI_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "x-goog-api-key": GEMINI_API_KEY,
-            "Api-Revision": "2026-05-20"
-        },
-        method="POST"
-    )
+    for attempt in range(3):
 
-    try:
-        with gemini_opener.open(req, timeout=180) as response:
-            raw_response = response.read().decode("utf-8")
-
-        api_result = json.loads(raw_response)
-
-    except urllib.error.HTTPError as error:
-        details = error.read().decode(
-            "utf-8",
-            errors="replace"
+        req = urllib.request.Request(
+            GEMINI_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": GEMINI_API_KEY,
+                "Api-Revision": "2026-05-20"
+            },
+            method="POST"
         )
 
         try:
-            error_data = json.loads(details)
-            message = error_data.get(
-                "error", {}
-            ).get("message", details)
-        except (json.JSONDecodeError, AttributeError):
-            message = details[:500]
+            with gemini_opener.open(req, timeout=180) as response:
+                raw_response = response.read().decode("utf-8")
 
+            api_result = json.loads(raw_response)
+            break
+
+        except urllib.error.HTTPError as error:
+
+            details = error.read().decode(
+                "utf-8",
+                errors="replace"
+            )
+
+            try:
+                error_data = json.loads(details)
+                message = error_data.get(
+                    "error", {}
+                ).get("message", details)
+            except (json.JSONDecodeError, AttributeError):
+                message = details[:500]
+
+            retryable_codes = (429, 500, 502, 503, 504)
+
+            if error.code in retryable_codes and attempt < 2:
+
+                wait_seconds = 2 ** (attempt + 1)
+
+                print(
+                    f"Gemini HTTP {error.code}. "
+                    f"Attempt {attempt + 1} failed. "
+                    f"Retrying in {wait_seconds} seconds."
+                )
+
+                time.sleep(wait_seconds)
+                continue
+
+            raise RuntimeError(
+                f"Gemini API HTTP {error.code}: {message}"
+            ) from error
+
+        except (
+            urllib.error.URLError,
+            socket.timeout,
+            TimeoutError
+        ) as error:
+
+            if attempt < 2:
+
+                wait_seconds = 2 ** (attempt + 1)
+
+                print(
+                    f"Gemini connection failed. "
+                    f"Retrying in {wait_seconds} seconds."
+                )
+
+                time.sleep(wait_seconds)
+                continue
+
+            raise RuntimeError(
+                f"Gemini connection failed: {error}"
+            ) from error
+
+        except json.JSONDecodeError as error:
+
+            raise RuntimeError(
+                "Gemini returned an invalid API response."
+            ) from error
+
+    if api_result is None:
         raise RuntimeError(
-            f"Gemini API HTTP {error.code}: {message}"
-        ) from error
+            "Gemini analysis could not be completed."
+        )
 
-    except (
-        urllib.error.URLError,
-        socket.timeout,
-        TimeoutError
-    ) as error:
-
-        raise RuntimeError(
-            f"Gemini connection failed: {error}"
-        ) from error
-
-    except json.JSONDecodeError as error:
-        raise RuntimeError(
-            "Gemini returned an invalid API response."
-        ) from error
-
-    # Extract the generated text from the Interactions API response.
+    # Extract generated text from the Interactions API response.
     text_parts = []
 
     for step in api_result.get("steps", []):
+
         if not isinstance(step, dict):
             continue
 
@@ -264,6 +291,7 @@ Analyze the client request now.
             continue
 
         for part in step.get("content", []):
+
             if (
                 isinstance(part, dict)
                 and part.get("type") == "text"
@@ -296,6 +324,7 @@ Analyze the client request now.
     ]
 
     for field in required_fields:
+
         if field not in result:
             raise ValueError(f"Missing field: {field}")
 
@@ -314,7 +343,7 @@ Analyze the client request now.
 
         result[field] = clean_list(result[field])
 
-    # Prevent exact duplicate classifications.
+    # Prevent duplicate classifications.
     confirmed_keys = {
         normalize(item)
         for item in result["confirmed_requirements"]
