@@ -1,14 +1,19 @@
 
+import os
 import json
 import urllib.request
 import urllib.error
 import socket
 import re
 
-OLLAMA_URL = "http://127.0.0.1:11434/api/generate"
-MODEL_NAME = "qwen2.5:1.5b"
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+MODEL_NAME = "gemini-4-hydrogen"
 
-ollama_opener = urllib.request.build_opener(
+GEMINI_URL = (
+    f"https://generativelanguage.googleapis.com/v1beta/interactions"
+)
+
+gemini_opener = urllib.request.build_opener(
     urllib.request.ProxyHandler({})
 )
 
@@ -44,6 +49,11 @@ def analyze_request(request_text: str) -> dict:
 
     if not request_text or len(request_text.strip()) < 10:
         raise ValueError("Please provide at least 10 characters.")
+
+    if not GEMINI_API_KEY:
+        raise RuntimeError(
+            "GEMINI_API_KEY is not configured on the backend."
+        )
 
     prompt = f"""
 You are BriefReady, an expert software requirements analyst.
@@ -149,27 +159,66 @@ Analyze the client request now.
 """
 
     payload = {
-        "model": MODEL_NAME,
-        "prompt": prompt,
-        "stream": False,
-        "format": "json",
-        "options": {
-            "temperature": 0.1
+    "model": MODEL_NAME,
+    "input": prompt,
+    "store": False,
+    "generation_config": {
+        "thinking_level": "medium"
+    },
+    "response_format": {
+        "type": "text",
+        "mime_type": "application/json",
+        "schema": {
+            "type": "object",
+            "properties": {
+                "confirmed_requirements": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "unclear_requirements": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "missing_requirements": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "client_questions": {
+                    "type": "array",
+                    "items": {"type": "string"}
+                },
+                "completeness_score": {
+                    "type": "number"
+                }
+            },
+            "required": [
+                "confirmed_requirements",
+                "unclear_requirements",
+                "missing_requirements",
+                "client_questions",
+                "completeness_score"
+            ]
         }
     }
+}
+
 
     req = urllib.request.Request(
-        OLLAMA_URL,
+        GEMINI_URL,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY,
+            "Api-Revision": "2026-05-20"
+        },
         method="POST"
     )
 
     try:
-        with ollama_opener.open(req, timeout=180) as response:
-            api_result = json.loads(
-                response.read().decode("utf-8")
-            )
+        with gemini_opener.open(req, timeout=180) as response:
+            raw_response = response.read().decode("utf-8")
+
+        api_result = json.loads(raw_response)
 
     except urllib.error.HTTPError as error:
         details = error.read().decode(
@@ -177,8 +226,16 @@ Analyze the client request now.
             errors="replace"
         )
 
+        try:
+            error_data = json.loads(details)
+            message = error_data.get(
+                "error", {}
+            ).get("message", details)
+        except (json.JSONDecodeError, AttributeError):
+            message = details[:500]
+
         raise RuntimeError(
-            f"Ollama HTTP {error.code}: {details}"
+            f"Gemini API HTTP {error.code}: {message}"
         ) from error
 
     except (
@@ -188,18 +245,44 @@ Analyze the client request now.
     ) as error:
 
         raise RuntimeError(
-            f"Ollama connection failed: {error}"
+            f"Gemini connection failed: {error}"
         ) from error
 
+    except json.JSONDecodeError as error:
+        raise RuntimeError(
+            "Gemini returned an invalid API response."
+        ) from error
+
+    # Extract the generated text from the Interactions API response.
+    text_parts = []
+
+    for step in api_result.get("steps", []):
+        if not isinstance(step, dict):
+            continue
+
+        if step.get("type") != "model_output":
+            continue
+
+        for part in step.get("content", []):
+            if (
+                isinstance(part, dict)
+                and part.get("type") == "text"
+                and isinstance(part.get("text"), str)
+            ):
+                text_parts.append(part["text"])
+
+    response_text = "\n".join(text_parts).strip()
+
+    if not response_text:
+        raise RuntimeError(
+            "Gemini returned no analysis text. "
+            f"Response status: {api_result.get('status', 'unknown')}"
+        )
+
     try:
-        result = json.loads(api_result["response"])
+        result = json.loads(response_text)
 
-    except (
-        KeyError,
-        json.JSONDecodeError,
-        TypeError
-    ) as error:
-
+    except json.JSONDecodeError as error:
         raise ValueError(
             f"Invalid AI JSON response: {error}"
         ) from error
