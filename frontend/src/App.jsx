@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import "./App.css";
 import Workspace from "./Workspace";
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const API = import.meta.env.VITE_API_URL || "https://briefready-api-7ymy.onrender.com";
+console.log("BriefReady API:", API);
 const slides = [
   {
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85",

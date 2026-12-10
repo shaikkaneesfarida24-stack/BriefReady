@@ -1937,7 +1937,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 
 .real-world-section {
   padding: 110px 7%;
-  background: linear-gradient(180deg, #f7f9ff, #eef3ff);
+  background: linear-gradient(180deg, #f7f9ff, #f1faf7);
 }
 
 .real-world-grid {
@@ -1988,7 +1988,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 2px;
-  color: #c9d9ff;
+  color: #c9eadb;
 }
 
 .real-world-overlay h3 {
@@ -2024,4 +2024,185 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   .real-world-card {
     height: 280px;
   }
+}
+/* BRIEFREADY UNIFIED NAVY + BLUE BRAND REFRESH */
+:root {
+  --navy: #101b3a;
+  --deep: #07132e;
+  --navy-light: #145a46;
+  --green: #087b59;
+  --green-dark: #075b45;
+  --mint: #6ee7b7;
+  --muted: #71809a;
+  --line: #e3eaf7;
+  --shadow: 0 20px 55px rgba(16, 31, 61, .10);
+}
+
+::selection { background: #b9f3dd; color: #123d35; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline-color: rgba(8, 123, 89, .38);
+}
+
+.nav-cta, .primary-button {
+  background: linear-gradient(115deg, #1caf80 0%, #087b59 62%, #064e3b 100%);
+  box-shadow: 0 9px 24px rgba(8, 123, 89, .22);
+}
+.nav-cta:hover, .primary-button:hover {
+  box-shadow: 0 14px 30px rgba(8, 123, 89, .30);
+}
+.login-link:hover, .eyebrow, .section-heading h2 span,
+.showcase-index, .feature-card-bottom, .auth-kicker,
+.auth-switch button, .forgot-link { color: #087b59; }
+
+.hero {
+  background:
+    radial-gradient(ellipse at 83% 47%, rgba(8,123,89,.13), transparent 38%),
+    radial-gradient(ellipse at 3% 90%, rgba(16,185,129,.075), transparent 35%),
+    linear-gradient(115deg, #f1faf7 0%, #fff 52%, #f3fbf7 100%);
+}
+.hero-visual .core-center,
+.hero-visual .core-node,
+.hero-visual .mini-card-icon { color: #087b59; }
+.hero-visual .core-center { background: linear-gradient(145deg,#123d35,#087b59); color: #d7f5e8; }
+.hero-visual .core-node { border-color: rgba(8,123,89,.2); background: rgba(255,255,255,.88); }
+.hero-visual .orbit { border-color: rgba(8,123,89,.16); }
+.hero-proof .proof-icon { color: #10b981; }
+.hero-points svg, .trust-strip i { color: #10b981; }
+
+.auth-visual {
+  background:
+    radial-gradient(circle at 65% 45%, rgba(8,123,89,.34), transparent 42%),
+    linear-gradient(145deg, #07132e 0%, #123d35 58%, #087b59 100%);
+}
+.auth-visual-brand > span:last-child > span { color: #69e0b7; }
+.auth-orbit { border-color: rgba(96,165,250,.25); }
+.auth-art-ring { border-color: rgba(96,165,250,.42); }
+.auth-art-core {
+  color: #b9f3dd;
+  background: linear-gradient(145deg, #145a46, #087b59 65%, #075b45);
+  box-shadow: 0 25px 65px rgba(0,0,0,.27), 0 0 42px rgba(8,123,89,.22), inset 0 1px 2px rgba(255,255,255,.3);
+}
+.auth-art-node { color: #b9f3dd; border-color: rgba(147,197,253,.4); }
+.auth-visual-message > span { color: #6ee7b7; }
+.auth-visual-footer svg, .auth-security svg { color: #10b981; }
+.auth-input-wrap:focus-within {
+  border-color: #69e0b7;
+  box-shadow: 0 0 0 4px rgba(8,123,89,.10);
+}
+.auth-submit {
+  background: linear-gradient(110deg, #1caf80, #087b59 62%, #064e3b);
+  box-shadow: 0 10px 23px rgba(8,123,89,.22);
+}
+.auth-submit:hover { box-shadow: 0 14px 28px rgba(8,123,89,.30); }
+.auth-consent input { accent-color: #087b59; }
+
+/* keep the green accent purposeful, not dominant */
+.live-dot, .auth-security svg { color: #10b981; }
+
+/* AUTHENTICATED WORKSPACE — MATCH THE PUBLIC BRAND */
+.workspace-app {
+  min-height: 100vh;
+  color: #101b3a !important;
+}
+.workspace-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  box-shadow: 12px 0 35px rgba(7,19,46,.08);
+}
+.workspace-sidebar button {
+  transition: background .2s ease, transform .2s ease, color .2s ease;
+}
+.workspace-sidebar nav button:hover {
+  background: rgba(96,165,250,.16) !important;
+  color: #fff !important;
+  transform: translateX(2px);
+}
+.workspace-main {
+  max-width: 1800px;
+}
+.workspace-main > header {
+  border-bottom-color: #e0f2e9 !important;
+  padding-bottom: 22px !important;
+}
+.workspace-main h1,
+.workspace-main h2,
+.workspace-main h3 {
+  color: #101b3a;
+  letter-spacing: -.45px;
+}
+.workspace-main button {
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.workspace-main button:hover:not(:disabled) {
+  filter: brightness(1.035);
+  box-shadow: 0 8px 20px rgba(8,123,89,.14);
+}
+.workspace-main button:active:not(:disabled) { transform: translateY(1px); }
+.workspace-main input:focus,
+.workspace-main textarea:focus,
+.workspace-main select:focus {
+  outline: 3px solid rgba(8,123,89,.13);
+  border-color: #69cfa8 !important;
+}
+.workspace-main textarea,
+.workspace-main input,
+.workspace-main select {
+  background: #fbfcff !important;
+}
+.workspace-main > div[style*="background: white"],
+.workspace-main > div[style*="background: rgba"] {
+  border-color: #e1efe7 !important;
+  box-shadow: 0 12px 32px rgba(27,57,112,.065) !important;
+}
+
+@media (max-width: 760px) {
+  .workspace-app { display: block !important; }
+  .workspace-sidebar {
+    position: relative;
+    width: 100% !important;
+    min-height: auto !important;
+    height: auto;
+    padding: 16px !important;
+  }
+  .workspace-sidebar > div:first-child { padding-bottom: 14px !important; }
+  .workspace-sidebar nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px !important;
+  }
+  .workspace-sidebar nav button {
+    padding: 10px !important;
+    font-size: 12px !important;
+  }
+  .workspace-sidebar > div:last-child { margin-top: 14px !important; }
+  .workspace-main { padding: 22px 16px !important; }
+  .workspace-main > header { align-items: flex-start !important; }
+}
+
+@media (max-width: 430px) {
+  .workspace-sidebar nav { grid-template-columns: 1fr 1fr; }
+  .workspace-main { padding: 18px 12px !important; }
+}
+
+/* shared logo and illustration accents */
+.brand-icon {
+  background: linear-gradient(145deg, #34c99a, #087b59 62%, #064e3b);
+  box-shadow: 0 8px 22px rgba(8,123,89,.23);
+}
+.core-glow {
+  background: radial-gradient(circle, rgba(8,123,89,.27), rgba(8,123,89,.045) 55%, transparent 72%);
+}
+.core-ring {
+  border-color: rgba(8,123,89,.25);
+  box-shadow: 0 0 30px rgba(8,123,89,.09);
+}
+.core-center {
+  color: #d7f5e8;
+  background: linear-gradient(145deg, #123d35, #087b59 70%, #075b45);
+  box-shadow: 0 24px 65px rgba(8,123,89,.24), inset 0 1px 2px rgba(255,255,255,.3);
+}
+.workflow-node {
+  border-color: #dcefe5;
+  color: #087b59;
 }
