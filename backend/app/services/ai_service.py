@@ -8,7 +8,7 @@ import socket
 import re
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-MODEL_NAME = "gemini-3.8-flash"
+MODEL_NAME = "gemini-3.1-flash-lite"
 
 GEMINI_URL = (
     "https://generativelanguage.googleapis.com/v1beta/interactions"
