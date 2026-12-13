@@ -1,0 +1,72 @@
+/* ---- Blue-green theme ---- */
+.workspace-sidebar{background:linear-gradient(180deg,#0a2352 0%,#0b4568 46%,#0a6460 100%)!important}
+.workspace-brand-icon{background:linear-gradient(145deg,#3b82f6,#10b981)!important;box-shadow:0 8px 20px rgba(16,185,129,.35)!important}
+.ov-hero{background:radial-gradient(circle at 92% 0%,rgba(94,234,212,.3),transparent 42%),linear-gradient(135deg,#0b2a66,#0e6b8a 52%,#0d8a6a)!important;box-shadow:0 24px 60px rgba(10,60,100,.28)!important}
+.workspace-sidebar .workspace-nav-button.active{background:rgba(94,234,212,.16)}
+.workspace-nav-button.active svg{color:#5eead4}
+.workspace-nav-button.active::before{background:#5eead4}
+.workspace-sidebar .workspace-nav-button{padding:9px 12px}
+.workspace-nav-heading{margin-top:16px!important}
+.workspace-sidebar-footer p{display:none}
+.workspace-sidebar-footer{margin-top:14px}
+
+/* ---- Sidebar profile card ---- */
+.workspace-sidebar .sb-profile{display:flex;align-items:center;gap:11px;width:100%;padding:10px;margin-bottom:6px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;text-align:left;cursor:pointer;transition:background .15s}
+.workspace-sidebar .sb-profile:hover,.workspace-sidebar .sb-profile.active{background:rgba(94,234,212,.18)}
+.sb-profile span:last-child{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.sb-profile b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-profile small{font-size:11px;color:rgba(255,255,255,.6)}
+
+/* ---- 3D cube ---- */
+.ov-hero-main{position:relative}
+.ov-scene{position:absolute;top:2px;right:8px;width:70px;height:70px;perspective:520px}
+.ov-cube{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(35deg);animation:ovspin 14s linear infinite}
+.ov-cube i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;color:#fff;
+ background:linear-gradient(135deg,rgba(127,245,209,.45),rgba(96,165,250,.35));border:1px solid rgba(255,255,255,.55);backdrop-filter:blur(2px);box-shadow:inset 0 0 18px rgba(255,255,255,.18)}
+.ov-cube i:nth-child(1){transform:translateZ(35px)}
+.ov-cube i:nth-child(2){transform:rotateY(180deg) translateZ(35px)}
+.ov-cube i:nth-child(3){transform:rotateY(90deg) translateZ(35px)}
+.ov-cube i:nth-child(4){transform:rotateY(-90deg) translateZ(35px)}
+.ov-cube i:nth-child(5){transform:rotateX(90deg) translateZ(35px)}
+.ov-cube i:nth-child(6){transform:rotateX(-90deg) translateZ(35px)}
+@keyframes ovspin{to{transform:rotateX(-24deg) rotateY(395deg)}}
+@media(max-width:1000px){.ov-scene{display:none}}
+
+/* ---- Profile menu ---- */
+.pf-menu{position:relative}
+.pf-trigger{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 5px;border:1px solid #dbe5f3;border-radius:999px;background:#fff;color:#4a5f82;cursor:pointer;transition:box-shadow .15s}
+.pf-trigger:hover{box-shadow:0 6px 18px rgba(20,50,110,.12)}
+.pf-trigger-text{display:flex;flex-direction:column;text-align:left;line-height:1.15}
+.pf-trigger-text b{font-size:12.5px;color:#0f2147}.pf-trigger-text small{font-size:10.5px;color:#7b8cab}
+.pf-avatar{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(145deg,#3b82f6,#10b981)}
+.pf-avatar.lg{width:42px;height:42px;font-size:14px}
+.pf-avatar.xl{width:84px;height:84px;font-size:28px;border:3px solid rgba(255,255,255,.5)}
+.pf-dropdown{position:absolute;right:0;top:calc(100% + 10px);z-index:60;width:260px;padding:8px;background:#fff;border:1px solid #e1e9f5;border-radius:16px;box-shadow:0 20px 50px rgba(10,30,80,.2)}
+.pf-dd-head{display:flex;align-items:center;gap:11px;padding:10px;margin-bottom:6px;border-radius:12px;background:#f3f7fe}
+.pf-dd-head div{display:flex;flex-direction:column;min-width:0}
+.pf-dd-head b{font-size:13.5px;color:#0f2147}.pf-dd-head small{font-size:11.5px;color:#7b8cab;overflow:hidden;text-overflow:ellipsis}
+.pf-dropdown>button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#233a63;font-size:13.5px;font-weight:600;cursor:pointer}
+.pf-dropdown>button:hover{background:#f0f5fd}.pf-dropdown>button.danger{color:#c0392b}.pf-dropdown>button.danger:hover{background:#fff1ef}
+.pf-sep{height:1px;margin:6px 4px;background:#e8eef8}
+
+/* ---- Profile page ---- */
+.pf-page{padding-top:24px;display:flex;flex-direction:column;gap:18px}
+.pf-banner{display:flex;align-items:center;gap:22px;padding:28px;border-radius:22px;color:#fff;background:radial-gradient(circle at 90% 0%,rgba(94,234,212,.25),transparent 45%),linear-gradient(135deg,#0b2a66,#0e6b8a 52%,#0d8a6a)}
+.pf-banner h2{margin:0 0 4px;color:#fff!important;font-size:26px}.pf-banner p{margin:0;color:rgba(255,255,255,.75);font-size:14px}
+.pf-cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.pf-card{padding:24px;background:#fff;border:1px solid #e1e9f5;border-radius:18px;box-shadow:0 8px 26px rgba(20,50,110,.06)}
+.pf-card h3{margin:0 0 16px;font-size:16px;color:#0f2147}
+.workspace-main .pf-card label{display:flex;align-items:center;gap:6px;color:#3b5180}
+.pf-save{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:11px;padding:11px 20px;color:#fff;font-weight:700;background:linear-gradient(115deg,#2563eb,#059669);box-shadow:0 8px 18px rgba(37,99,235,.28);cursor:pointer}
+.pf-hint{margin:12px 0 0;font-size:12px;color:#7b8cab}
+.pf-status{display:flex;align-items:center;gap:12px;padding:14px;border-radius:13px;background:#eefaf4;color:#0b8f68;margin-bottom:14px}
+.pf-status span{display:flex;flex-direction:column}.pf-status b{color:#0f2147;font-size:14px}.pf-status small{color:#6f8a7f;font-size:12px}
+.pf-out{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px;border:1px solid #f1c9c4;border-radius:11px;background:#fff7f6;color:#c0392b;font-weight:700;cursor:pointer}
+@media(max-width:900px){.pf-cols{grid-template-columns:1fr}.pf-trigger-text{display:none}}
+.workspace-main .pf-banner h2{color:#fff!important}
+
+/* keep the profile card + sign out always visible */
+.workspace-sidebar{overflow:hidden!important}
+.workspace-sidebar .workspace-nav{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+.workspace-sidebar-footer{flex-shrink:0}
+.workspace-main > .pf-page .pf-banner h2{color:#fff!important}

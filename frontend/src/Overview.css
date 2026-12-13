@@ -1,0 +1,65 @@
+.ov{padding-top:24px;display:flex;flex-direction:column;gap:20px}
+.ov h1,.ov h3{margin:0}
+.ov button{font-family:inherit;cursor:pointer}
+.ov-hero{display:grid;grid-template-columns:1fr 250px;gap:28px;padding:32px;border-radius:24px;color:#fff;position:relative;overflow:hidden;
+ background:radial-gradient(circle at 90% 0%,rgba(94,234,212,.28),transparent 45%),linear-gradient(135deg,#0d3b30,#0a6b4e 60%,#0f8f69);box-shadow:0 24px 60px rgba(8,100,70,.22)}
+.ov-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.14);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.ov-hero h1{color:#fff!important;font-size:clamp(26px,3vw,38px);line-height:1.12;letter-spacing:-1px;margin:14px 0 10px;max-width:640px}
+.ov-hero h1 em{font-style:normal;color:#7ff5d1}
+.ov-hero p{margin:0 0 20px;color:rgba(255,255,255,.78);font-size:15px;max-width:560px;line-height:1.6}
+.ov-box{background:#fff;border-radius:16px;padding:12px;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.workspace-main .ov-box textarea{margin:0;border:0;background:#fff!important;padding:8px 10px;resize:none;font-size:14px;color:#17312a;outline:none}
+.ov-box-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 4px 0}
+.ov-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ov-chips button{border:1px solid #dcebe3;background:#f4faf7;color:#2f5b4b;border-radius:99px;padding:5px 10px;font-size:11.5px;font-weight:600}
+.ov-chips button:hover{background:#e5f5ed}
+.ov-go{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:11px;padding:10px 16px;color:#fff;font-weight:700;font-size:13.5px;background:linear-gradient(115deg,#17a77b,#087657);box-shadow:0 8px 18px rgba(9,130,91,.25)}
+.ov-go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.ov-hero-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;border-radius:20px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16)}
+.ov-ring{position:relative;width:140px;height:140px}
+.ov-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ov-ring circle{fill:none;stroke-width:10}
+.ov-ring-bg{stroke:rgba(255,255,255,.16)}
+.ov-ring-fg{stroke:url(#ovg);stroke-linecap:round;transition:stroke-dashoffset .9s ease}
+.ov-ring-text{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ov-ring-text b{font-size:32px;font-weight:800;line-height:1}
+.ov-ring-text span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+.ov-mini{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:600}
+.ov-mini span{display:flex;align-items:center;gap:7px}
+.ov-side-note{margin:0!important;font-size:12.5px!important;text-align:center;color:rgba(255,255,255,.7)!important}
+.ov-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.ov-stat,.ov-card{background:#fff;border:1px solid #e4eee8;border-radius:18px;box-shadow:0 8px 26px rgba(21,70,48,.05)}
+.ov-stat{padding:18px;transition:transform .2s,box-shadow .2s}
+.ov-stat:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(21,70,48,.1)}
+.ov-stat-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;margin-bottom:12px}
+.ov-stat-icon.green{background:#e3f6ec;color:#0b8f68}.ov-stat-icon.mint{background:#e2f7f5;color:#0e9488}
+.ov-stat-icon.blue{background:#e8effd;color:#3b6fd8}.ov-stat-icon.amber{background:#fff3df;color:#c9821a}
+.ov-stat-value{font-size:30px;font-weight:800;color:#132c28;line-height:1}
+.ov-stat-label{margin-top:6px;font-size:13px;font-weight:700;color:#36594a}
+.ov-stat-note{font-size:11.5px;color:#8a9c94;margin-top:2px}
+.ov-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.ov-card{padding:22px}
+.ov-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.ov-card-head h3{font-size:16px;font-weight:800;color:#132c28}
+.ov-link{display:flex;align-items:center;gap:4px;border:0;background:none;color:#0b8f68;font-weight:700;font-size:12.5px}
+.ov-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:12px;background:transparent;text-align:left;color:#9bb0a6;transition:background .15s}
+.ov-row:hover{background:#f2faf6}
+.ov-avatar{width:38px;height:38px;flex-shrink:0;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(145deg,#34c99a,#087b59)}
+.ov-row-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ov-row-meta b{font-size:14px;color:#132c28}
+.ov-row-meta small{font-size:12px;color:#7a8f86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov-status{padding:3px 9px;border-radius:99px;background:#e9f7f0;color:#0b8f68;font-size:11px;font-weight:700}
+.ov-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:26px 10px;text-align:center;color:#6f8a7f}
+.ov-empty b{color:#132c28}.ov-empty span{font-size:12.5px;margin-bottom:6px}
+.ov-skel{display:flex;flex-direction:column;gap:10px}
+.ov-skel i{height:50px;border-radius:12px;background:linear-gradient(90deg,#eef5f1,#f8fbf9,#eef5f1);background-size:200% 100%;animation:ovsh 1.2s infinite}
+@keyframes ovsh{to{background-position:-200% 0}}
+.ov-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ov-steps button{display:flex;gap:12px;align-items:center;width:100%;padding:12px;border:1px solid #e8f0eb;border-radius:13px;background:#fff;text-align:left}
+.ov-steps li.next button{border-color:#7fd3b3;background:#f1fbf6;box-shadow:0 0 0 3px rgba(22,164,119,.08)}
+.ov-steps b{display:block;font-size:13.5px;color:#132c28}.ov-steps small{font-size:12px;color:#7a8f86}
+.ov-step-dot{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:grid;place-items:center;background:#eef3f0;color:#6f8a7f;font-size:12px;font-weight:800}
+.ov-steps li.next .ov-step-dot{background:#0b8f68;color:#fff}
+.ov-steps li.done .ov-step-dot{background:#d9f3e6;color:#0b8f68}
+@media(max-width:1000px){.ov-hero{grid-template-columns:1fr}.ov-stats{grid-template-columns:1fr 1fr}.ov-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.ov-hero{padding:20px}.ov-stats{grid-template-columns:1fr}}
