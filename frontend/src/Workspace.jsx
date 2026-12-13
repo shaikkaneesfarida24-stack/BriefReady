@@ -1,4 +1,4 @@
-
+import MiniChat from "./MiniChat";
 import { useEffect, useState, useRef } from "react";
 import {
   LayoutDashboard,
@@ -13,6 +13,7 @@ import {
   FileText,
   Archive,
   Settings,
+  User,
   LogOut,
   Plus,
   ArrowRight,
@@ -25,6 +26,9 @@ import {
   X
 } from "lucide-react";
 import "./Workspace.css";
+import "./WorkspaceShell.css";
+import Overview from "./Overview";
+import { ProfileMenu, ProfilePage, initials } from "./Profile";
 
 // Use the configured API URL, or the existing deployed backend.
 const API =
@@ -67,10 +71,16 @@ const navGroups = [
   {
     title: "ACCOUNT",
     items: [
+      { label: "Profile", page: "Profile", icon: User },
       { label: "Settings", page: "Settings", icon: Settings, soon: true }
     ]
   }
 ];
+
+const mainGroups = navGroups
+  .map(g => ({ ...g, items: g.items.filter(i => !i.soon) }))
+  .filter(g => g.items.length);
+const soonItems = navGroups.flatMap(g => g.items.filter(i => i.soon));
 
 const resultSections = [
   {
@@ -168,6 +178,15 @@ async function readResponse(response) {
 
 export default function Workspace({ onLogout }) {
   const [page, setPage] = useState("Overview");
+
+  const [profile, setProfile] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("briefready_profile")) || {}; }
+    catch { return {}; }
+  });
+  function saveProfile(p) {
+    setProfile(p);
+    try { localStorage.setItem("briefready_profile", JSON.stringify(p)); } catch {}
+  }
 
   // Project states
   const [projects, setProjects] = useState([]);
@@ -620,7 +639,7 @@ async function loadProjects() {
         </div>
 
         <nav className="workspace-nav">
-          {navGroups.map(group => (
+          {mainGroups.map(group => (
             <section
               className="workspace-nav-group"
               key={group.title}
@@ -657,9 +676,34 @@ async function loadProjects() {
               })}
             </section>
           ))}
+        <section className="workspace-nav-group">
+            <p className="workspace-nav-heading">COMING SOON</p>
+            {soonItems.map(item => {
+              const Icon = item.icon;
+              return (
+                <button key={item.page} type="button" disabled className="workspace-nav-button" title={item.label}>
+                  <Icon size={18} strokeWidth={1.9} />
+                  <span>{item.label}</span>
+                  <small>SOON</small>
+                </button>
+              );
+            })}
+          </section>
         </nav>
 
         <div className="workspace-sidebar-footer">
+          <button
+            type="button"
+            className={`sb-profile ${page === "Profile" ? "active" : ""}`}
+            onClick={() => setPage("Profile")}
+          >
+            <span className="pf-avatar">{initials(profile.name)}</span>
+            <span>
+              <b>{profile.name || "Your profile"}</b>
+              <small>{profile.role || "Update profile"}</small>
+            </span>
+          </button>
+
           <p>AI-powered requirements intelligence</p>
 
           <button
@@ -704,6 +748,11 @@ async function loadProjects() {
               <span />
               Workspace active
             </div>
+            <ProfileMenu
+              profile={profile}
+              onProfile={() => setPage("Profile")}
+              onLogout={onLogout}
+            />
           </div>
         </header>
 
@@ -719,268 +768,22 @@ async function loadProjects() {
         {/* OVERVIEW */}
 
         {page === "Overview" && (
-          <div className="br-overview">
+          <Overview
+            projects={projects}
+            firstName={(profile.name || "").trim().split(" ")[0]}
+            loading={loading}
+            analysisResult={analysisResult}
+            requestText={requestText}
+            setRequestText={setRequestText}
+            onAnalyze={() => navigateToAnalysis()}
+            onNewProject={() => { setShowForm(true); setPage("Projects"); }}
+            onOpenProject={id => navigateToAnalysis(id)}
+            onViewAll={() => setPage("Projects")}
+          />
+        )}
 
-            <section className="br-welcome-row">
-              <div>
-                <div className="br-eyebrow">
-                  <span className="br-eyebrow-dot" />
-                  YOUR PROJECT COMMAND CENTRE
-                </div>
-
-                <h1>Welcome to BriefReady.</h1>
-
-                <p>
-                  Bring every project requirement into focus.
-                  Turn uncertainty into a clear plan.
-                </p>
-              </div>
-
-              <div className="br-date-pill">
-                <span className="br-live-dot" />
-                Workspace active
-              </div>
-            </section>
-
-            <section className="br-hero-panel">
-              <div className="br-hero-copy">
-                <div className="br-hero-kicker">
-                  <span>✦</span> BRIEFREADY INTELLIGENCE
-                </div>
-
-                <h2>
-                  Clarity first.
-                  <br />
-                  <em>Better projects follow.</em>
-                </h2>
-
-                <p>
-                  Analyse client requests, uncover missing
-                  details and shape stronger project briefs —
-                  all in one workspace.
-                </p>
-
-                <div className="br-hero-actions">
-                  <button
-                    className="br-btn-primary"
-                    onClick={() => navigateToAnalysis()}
-                  >
-                    <Sparkles size={17} />
-                    Start AI analysis
-                    <ArrowRight size={16} />
-                  </button>
-
-                  <button
-                    className="br-btn-quiet"
-                    onClick={() => {
-                      setShowForm(true);
-                      setPage("Projects");
-                    }}
-                  >
-                    <Plus size={17} />
-                    Create a project
-                  </button>
-                </div>
-
-                <div className="br-trust-points">
-                  <span>✓ Clear requirements</span>
-                  <span>✓ Smarter questions</span>
-                  <span>✓ Structured briefs</span>
-                </div>
-              </div>
-
-              <div
-                className="br-visual"
-                aria-label="BriefReady AI illustration"
-              >
-                <div className="br-orbit br-orbit-one" />
-                <div className="br-orbit br-orbit-two" />
-
-                <div className="br-ai-core">
-                  <span className="br-ai-spark">✧</span>
-                  <strong>AI</strong>
-                  <small>INSIGHT ENGINE</small>
-                </div>
-
-                <div className="br-float-card br-float-top">
-                  <span className="br-float-icon">✧</span>
-                  <div>
-                    <b>AI intelligence</b>
-                    <small>Finding project clarity</small>
-                  </div>
-                </div>
-
-                <div className="br-float-card br-float-bottom">
-                  <span className="br-float-check">✓</span>
-                  <div>
-                    <b>Requirements organised</b>
-                    <small>Ready for your review</small>
-                  </div>
-                </div>
-
-                <div className="br-orbit-node br-node-one">▤</div>
-                <div className="br-orbit-node br-node-two">☷</div>
-                <div className="br-orbit-node br-node-three">⌘</div>
-                <div className="br-orbit-node br-node-four">✓</div>
-              </div>
-            </section>
-
-            {/* METRICS */}
-
-            <section className="br-stat-grid">
-              {[
-                [
-                  "Total projects",
-                  loading ? "…" : total,
-                  "Across your workspace",
-                  "▦",
-                  "green"
-                ],
-                [
-                  "Active projects",
-                  loading ? "…" : active,
-                  "Currently in progress",
-                  "↗",
-                  "mint"
-                ],
-                [
-                  "Analyses this session",
-                  analysisResult ? 1 : "—",
-                  "Latest AI activity",
-                  "✧",
-                  "blue"
-                ],
-                [
-                  "Pending decisions",
-                  "—",
-                  "Decision tracking",
-                  "◇",
-                  "amber"
-                ]
-              ].map(([label, value, note, icon, tone]) => (
-                <article className="br-stat-card" key={label}>
-                  <div className={`br-stat-icon ${tone}`}>
-                    {icon}
-                  </div>
-
-                  <div className="br-stat-label">{label}</div>
-                  <div className="br-stat-value">{value}</div>
-                  <div className="br-stat-note">{note}</div>
-                </article>
-              ))}
-            </section>
-
-            {/* QUICK ACTIONS AND RECENT PROJECTS */}
-
-            <section className="br-lower-grid">
-              <article className="br-content-card br-quick-card">
-                <div className="br-card-heading">
-                  <div>
-                    <span className="br-section-kicker">
-                      GET MOVING
-                    </span>
-                    <h3>Your next step</h3>
-                  </div>
-
-                  <span className="br-heading-mark">✦</span>
-                </div>
-
-                <p>
-                  Start with a project or analyse a client request
-                  to uncover what needs clarification.
-                </p>
-
-                <div className="br-quick-actions">
-                  <button
-                    onClick={() => {
-                      setShowForm(true);
-                      setPage("Projects");
-                    }}
-                  >
-                    <span><Plus size={20} /></span>
-                    <div>
-                      <b>Create a project</b>
-                      <small>Set up a new workspace item</small>
-                    </div>
-                    <strong>→</strong>
-                  </button>
-
-                  <button onClick={() => navigateToAnalysis()}>
-                    <span><Sparkles size={20} /></span>
-                    <div>
-                      <b>Analyse a request</b>
-                      <small>Find gaps before development</small>
-                    </div>
-                    <strong>→</strong>
-                  </button>
-                </div>
-              </article>
-
-              <article className="br-content-card br-project-card">
-                <div className="br-card-heading">
-                  <div>
-                    <span className="br-section-kicker">
-                      WORKSPACE ACTIVITY
-                    </span>
-                    <h3>Recent projects</h3>
-                  </div>
-
-                  <button
-                    className="br-text-link"
-                    onClick={() => setPage("Projects")}
-                  >
-                    View all →
-                  </button>
-                </div>
-
-                {loading ? (
-                  <div className="br-empty-state">
-                    Loading your projects…
-                  </div>
-                ) : projects.length === 0 ? (
-                  <div className="br-empty-state">
-                    No projects yet. Create your first project.
-                  </div>
-                ) : (
-                  projects.slice(0, 4).map(project => (
-                    <button
-                      className="br-project-row"
-                      key={project.id}
-                      onClick={() => {
-                        setSelectedProjectId(String(project.id));
-                        navigateToAnalysis(project.id);
-                      }}
-                    >
-                      <span className="br-project-avatar">
-                        {(project.name || "P")
-                          .slice(0, 1)
-                          .toUpperCase()}
-                      </span>
-
-                      <span className="br-project-meta">
-                        <b>{project.name}</b>
-                        <small>
-                          {project.description ||
-                            "No description provided"}
-                        </small>
-                      </span>
-
-                      <span className="br-project-status">
-                        {project.status || "Created"}
-                      </span>
-
-                      <strong>→</strong>
-                    </button>
-                  ))
-                )}
-              </article>
-            </section>
-
-            <div className="br-footer-note">
-              <span>✦</span>
-              Built for clarity. Designed for better decisions.
-            </div>
-          </div>
+        {page === "Profile" && (
+          <ProfilePage profile={profile} onSave={saveProfile} onLogout={onLogout} />
         )}
 
         {/* PROJECTS */}
@@ -1475,6 +1278,11 @@ async function loadProjects() {
         ].includes(page) && renderComingSoon(page)}
 
       </main>
+       <MiniChat
+        api={API}
+        token={localStorage.getItem("briefready_token")}
+        projectId={selectedProjectId}
+      />
     </div>
   );
 }

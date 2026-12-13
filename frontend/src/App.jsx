@@ -13,6 +13,8 @@ import {
 import "./App.css";
 import Workspace from "./Workspace";
 const API = import.meta.env.VITE_API_URL || "https://briefready-api-7ymy.onrender.com";
+const DEMO_EMAIL = "demo@briefready.ai";
+const DEMO_PASSWORD = "BriefReady@2026";
 console.log("BriefReady API:", API);
 const slides = [
   {
@@ -132,13 +134,11 @@ const steps = [
 ];
 
 function App() {
- 
-const [slide, setSlide] = useState(0);
-const [authMode, setAuthMode] = useState("login");
-const [menuOpen, setMenuOpen] = useState(false);
-const [showPassword, setShowPassword] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [authMode, setAuthMode] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 const [isAuthenticated, setIsAuthenticated] = useState(false);
-
 const [fullName, setFullName] = useState("");
 const [email, setEmail] = useState("");
 const [password, setPassword] = useState("");
@@ -218,11 +218,7 @@ const handleAuthSubmit = async (event) => {
       setPassword("");
       setAuthNotice("Account created successfully! Please sign in.");
     } else {
-  if (!data.access_token) {
-    throw new Error("Login failed: authentication token was not received.");
-  }
-
-  localStorage.setItem("briefready_token", data.access_token);
+      localStorage.setItem("briefready_token", data.access_token);
 setAuthNotice("Login successful!");
 setAuthMode("");
 setIsAuthenticated(true);
@@ -231,6 +227,43 @@ setIsAuthenticated(true);
     setAuthError(
       error.message || "Unable to connect to the server."
     );
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+const handleDemoLogin = async () => {
+  setAuthError("");
+  setAuthNotice("");
+  setIsSubmitting(true);
+
+  try {
+    const response = await fetch(`${API}/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        email: DEMO_EMAIL,
+        password: DEMO_PASSWORD
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "Demo login failed. Please try again."
+      );
+    }
+
+    localStorage.setItem("briefready_token", data.access_token);
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setAuthMode("");
+    setIsAuthenticated(true);
+
+  } catch (error) {
+    setAuthError(error.message || "Unable to connect to the server.");
   } finally {
     setIsSubmitting(false);
   }
@@ -725,6 +758,36 @@ if (isAuthenticated) {
               </form>
 
               <div className="auth-divider"><span>OR</span></div>
+              {authMode === "login" && (
+  <div className="demo-account-card">
+    <div className="demo-account-heading">
+      <span className="demo-star">★</span>
+      <div>
+        <h3>Try BriefReady AI Demo</h3>
+        <p>Explore the platform using our demo account.</p>
+      </div>
+    </div>
+
+    <div className="demo-credentials">
+      <p>
+        <strong>Email:</strong> {DEMO_EMAIL}
+      </p>
+      <p>
+        <strong>Password:</strong> {DEMO_PASSWORD}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      className="demo-login-button"
+      onClick={handleDemoLogin}
+      disabled={isSubmitting}
+    >
+      {isSubmitting ? "Opening Demo..." : "▶ Try Demo Account"}
+      {!isSubmitting && <ArrowRight size={17} />}
+    </button>
+  </div>
+)}
 
               <p className="auth-switch">
                 {authMode === "login" ? "New to BriefReady?" : "Already have an account?"}
