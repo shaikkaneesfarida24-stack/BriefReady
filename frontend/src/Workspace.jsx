@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   LayoutDashboard,
   Folder,
@@ -192,7 +192,7 @@ export default function Workspace({ onLogout }) {
   const [savedBriefs, setSavedBriefs] = useState([]);
   const [loadingBriefs, setLoadingBriefs] = useState(false);
   const [briefsError, setBriefsError] = useState("");
-
+const projectRequestId = useRef(0);
   const token = localStorage.getItem("briefready_token");
 
   const headers = {
@@ -203,34 +203,58 @@ export default function Workspace({ onLogout }) {
   // LOAD PROJECTS
   // --------------------------------
 
-  async function loadProjects() {
-    setLoading(true);
+  
+async function loadProjects() {
+  const requestId = ++projectRequestId.current;
+
+  setLoading(true);
+  setError("");
+
+  try {
+    const currentToken = localStorage.getItem("briefready_token");
+
+    if (!currentToken) {
+      throw new Error("Please sign in again to access your projects.");
+    }
+
+    const response = await fetch(`${API}/projects/`, {
+      headers: {
+        Authorization: `Bearer ${currentToken}`
+      }
+    });
+
+    const data = await readResponse(response);
+
+    // Ignore an older request if a newer one has started.
+    if (requestId !== projectRequestId.current) return;
+
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(data, "Could not load projects.")
+      );
+    }
+
+    setProjects(
+      Array.isArray(data)
+        ? data
+        : data.projects || data.items || []
+    );
+
+    // Clear any previous error after successful loading.
     setError("");
 
-    try {
-      const response = await fetch(`${API}/projects/`, {
-        headers
-      });
+  } catch (err) {
+    if (requestId !== projectRequestId.current) return;
 
-      const data = await readResponse(response);
+    setError(err.message || "Unable to connect to the server.");
 
-      if (!response.ok) {
-        throw new Error(
-          getErrorMessage(data, "Could not load projects.")
-        );
-      }
-
-      setProjects(
-        Array.isArray(data)
-          ? data
-          : data.projects || data.items || []
-      );
-    } catch (err) {
-      setError(err.message || "Unable to connect to the server.");
-    } finally {
+  } finally {
+    if (requestId === projectRequestId.current) {
       setLoading(false);
     }
   }
+}
+
 
   useEffect(() => {
     loadProjects();
