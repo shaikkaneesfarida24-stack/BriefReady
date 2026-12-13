@@ -132,13 +132,13 @@ const steps = [
 ];
 
 function App() {
-  const [slide, setSlide] = useState(0);
-  const [authMode, setAuthMode] = useState("");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-const [isAuthenticated, setIsAuthenticated] = useState(
-  () => Boolean(localStorage.getItem("briefready_token"))
-);
+ 
+const [slide, setSlide] = useState(0);
+const [authMode, setAuthMode] = useState("login");
+const [menuOpen, setMenuOpen] = useState(false);
+const [showPassword, setShowPassword] = useState(false);
+const [isAuthenticated, setIsAuthenticated] = useState(false);
+
 const [fullName, setFullName] = useState("");
 const [email, setEmail] = useState("");
 const [password, setPassword] = useState("");
@@ -218,7 +218,11 @@ const handleAuthSubmit = async (event) => {
       setPassword("");
       setAuthNotice("Account created successfully! Please sign in.");
     } else {
-      localStorage.setItem("briefready_token", data.access_token);
+  if (!data.access_token) {
+    throw new Error("Login failed: authentication token was not received.");
+  }
+
+  localStorage.setItem("briefready_token", data.access_token);
 setAuthNotice("Login successful!");
 setAuthMode("");
 setIsAuthenticated(true);
@@ -231,16 +235,6 @@ setIsAuthenticated(true);
     setIsSubmitting(false);
   }
 };
-if (isAuthenticated) {
-  return (
-    <Workspace
-      onLogout={() => {
-        localStorage.removeItem("briefready_token");
-        setIsAuthenticated(false);
-      }}
-    />
-  );
-}
 if (isAuthenticated) {
   return (
     <Workspace
