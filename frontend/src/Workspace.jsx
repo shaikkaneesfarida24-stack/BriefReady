@@ -1,26 +1,191 @@
 
 import { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  Folder,
+  Sparkles,
+  ListChecks,
+  FileSearch,
+  MessageCircle,
+  GitBranch,
+  MessagesSquare,
+  CheckSquare,
+  FileText,
+  Archive,
+  Settings,
+  LogOut,
+  Plus,
+  ArrowRight,
+  Search,
+  Bell,
+  RefreshCw,
+  CircleCheck,
+  Clock3,
+  FolderOpen,
+  X
+} from "lucide-react";
 import "./Workspace.css";
 
-const API = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+// Use the configured API URL, or the existing deployed backend.
+const API =
+  import.meta.env.VITE_API_URL ||
+  "https://briefready-api-7ymy.onrender.com";
+
+const navGroups = [
+  {
+    title: "WORKSPACE",
+    items: [
+      { label: "Overview", page: "Overview", icon: LayoutDashboard },
+      { label: "Projects", page: "Projects", icon: Folder },
+      { label: "New Analysis", page: "AI Analysis", icon: Sparkles }
+    ]
+  },
+  {
+    title: "INTELLIGENCE",
+    items: [
+      { label: "Requirements", page: "Requirements", icon: ListChecks, soon: true },
+      { label: "Evidence Ledger", page: "Evidence Ledger", icon: FileSearch, soon: true },
+      { label: "Clarity Chat", page: "Clarity Chat", icon: MessageCircle, soon: true },
+      { label: "Conflicts & Dependencies", page: "Conflicts & Dependencies", icon: GitBranch, soon: true }
+    ]
+  },
+  {
+    title: "CLIENT",
+    items: [
+      { label: "Client Questions", page: "Client Questions", icon: MessagesSquare, soon: true },
+      { label: "Decisions", page: "Decisions", icon: CheckSquare },
+      { label: "Checklist", page: "Checklist", icon: ListChecks, soon: true }
+    ]
+  },
+  {
+    title: "OUTPUT",
+    items: [
+      { label: "Brief Generator", page: "Structured Brief", icon: FileText },
+      { label: "Saved Briefs", page: "Saved Briefs", icon: Archive }
+    ]
+  },
+  {
+    title: "ACCOUNT",
+    items: [
+      { label: "Settings", page: "Settings", icon: Settings, soon: true }
+    ]
+  }
+];
+
+const resultSections = [
+  {
+    title: "Confirmed Requirements",
+    key: "confirmed_requirements",
+    color: "#07865f",
+    background: "#e9f7f0"
+  },
+  {
+    title: "Unclear Requirements",
+    key: "unclear_requirements",
+    color: "#a76b13",
+    background: "#fff7e6"
+  },
+  {
+    title: "Missing Requirements",
+    key: "missing_requirements",
+    color: "#c74444",
+    background: "#fff0f0"
+  },
+  {
+    title: "Questions for the Client",
+    key: "client_questions",
+    color: "#087f63",
+    background: "#edf8f3"
+  }
+];
+
+const styles = {
+  app: {
+    minHeight: "100vh",
+    display: "flex",
+    background: "#f6faf8",
+    color: "#17312a",
+    fontFamily: "Inter, Arial, sans-serif"
+  },
+  main: {
+    flex: 1,
+    minWidth: 0,
+    padding: "28px clamp(18px, 3vw, 48px)"
+  },
+  card: {
+    background: "#ffffff",
+    border: "1px solid #e2eee7",
+    borderRadius: 18,
+    padding: 24,
+    boxShadow: "0 8px 28px rgba(21, 70, 48, 0.045)"
+  },
+  muted: {
+    color: "#71827b"
+  },
+  primary: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    background: "linear-gradient(110deg, #0b9e72, #087653)",
+    color: "#ffffff",
+    border: 0,
+    borderRadius: 10,
+    padding: "12px 18px",
+    fontWeight: 700,
+    cursor: "pointer"
+  },
+  input: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: 13,
+    border: "1px solid #dce9e2",
+    borderRadius: 10,
+    marginTop: 7,
+    marginBottom: 17,
+    fontSize: 14,
+    fontFamily: "inherit",
+    background: "#ffffff",
+    color: "#17312a"
+  }
+};
+
+function getErrorMessage(data, fallback) {
+  return data?.detail || data?.message || fallback;
+}
+
+async function readResponse(response) {
+  const text = await response.text();
+
+  if (!text) return {};
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { detail: text };
+  }
+}
 
 export default function Workspace({ onLogout }) {
   const [page, setPage] = useState("Overview");
+
+  // Project states
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
   const [showForm, setShowForm] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [projectSearch, setProjectSearch] = useState("");
 
+  // Analysis states
   const [requestText, setRequestText] = useState("");
   const [analysisResult, setAnalysisResult] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState("");
 
-  // Saved brief states
+  // Brief states
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [savingBrief, setSavingBrief] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
@@ -30,97 +195,13 @@ export default function Workspace({ onLogout }) {
 
   const token = localStorage.getItem("briefready_token");
 
-  const navItems = [
-    { name: "Overview", icon: "◫" },
-    { name: "Projects", icon: "▤" },
-    { name: "AI Analysis", icon: "✧" },
-    { name: "Structured Brief", icon: "☷" },
-    { name: "Saved Briefs", icon: "▣" },
-    { name: "Decisions", icon: "✓" }
-  ];
-
-  const styles = {
-    app: {
-      minHeight: "100vh",
-      display: "flex",
-      background: "linear-gradient(135deg, #f2faf6 0%, #f8fcfa 48%, #eef8f3 100%)",
-      color: "#101b3a",
-      fontFamily: "Inter, Arial, sans-serif"
-    },
-    sidebar: {
-      width: 258,
-      minHeight: "100vh",
-      boxSizing: "border-box",
-      background: "linear-gradient(180deg, #0b1735 0%, #101f49 58%, #0b1735 100%)",
-      color: "white",
-      padding: "28px 17px",
-      display: "flex",
-      flexDirection: "column",
-      flexShrink: 0
-    },
-    logo: {
-      fontSize: 24,
-      fontWeight: 850,
-      letterSpacing: "-1.2px",
-      padding: "0 12px 38px"
-    },
-    nav: {
-      display: "flex",
-      flexDirection: "column",
-      gap: 9
-    },
-    navButton: {
-      border: 0,
-      textAlign: "left",
-      padding: "14px 14px",
-      borderRadius: 12,
-      fontSize: 14,
-      cursor: "pointer"
-    },
-    main: {
-      flex: 1,
-      padding: "30px clamp(22px, 3.4vw, 56px)",
-      minWidth: 0
-    },
-    muted: {
-      color: "#71877e"
-    },
-    card: {
-      background: "rgba(255,255,255,.92)",
-      border: "1px solid #dcece5",
-      borderRadius: 18,
-      padding: 24,
-      boxShadow: "0 12px 32px rgba(27,57,112,.065)"
-    },
-    primary: {
-      background: "linear-gradient(115deg, #10a37f, #087f63 65%, #075c4b)",
-      color: "white",
-      border: 0,
-      borderRadius: 11,
-      padding: "12px 18px",
-      fontWeight: 700,
-      cursor: "pointer"
-    },
-    input: {
-      width: "100%",
-      boxSizing: "border-box",
-      padding: 12,
-      border: "1px solid #dce2ec",
-      borderRadius: 8,
-      marginTop: 7,
-      marginBottom: 16,
-      fontSize: 14,
-      fontFamily: "inherit"
-    },
-    grid: {
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))",
-      gap: 17,
-      margin: "25px 0"
-    }
+  const headers = {
+    Authorization: `Bearer ${token}`
   };
 
+  // --------------------------------
   // LOAD PROJECTS
+  // --------------------------------
 
   async function loadProjects() {
     setLoading(true);
@@ -128,15 +209,15 @@ export default function Workspace({ onLogout }) {
 
     try {
       const response = await fetch(`${API}/projects/`, {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+        headers
       });
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.detail || "Could not load projects.");
+        throw new Error(
+          getErrorMessage(data, "Could not load projects.")
+        );
       }
 
       setProjects(
@@ -145,7 +226,7 @@ export default function Workspace({ onLogout }) {
           : data.projects || data.items || []
       );
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to connect to the server.");
     } finally {
       setLoading(false);
     }
@@ -155,10 +236,17 @@ export default function Workspace({ onLogout }) {
     loadProjects();
   }, []);
 
+  // --------------------------------
   // CREATE PROJECT
+  // --------------------------------
 
   async function createProject(e) {
     e.preventDefault();
+
+    if (!projectName.trim()) {
+      setError("Please enter a project name.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -167,8 +255,8 @@ export default function Workspace({ onLogout }) {
       const response = await fetch(`${API}/projects/`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          ...headers,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           name: projectName.trim(),
@@ -176,19 +264,23 @@ export default function Workspace({ onLogout }) {
         })
       });
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.detail || "Project creation failed.");
+        throw new Error(
+          getErrorMessage(data, "Project creation failed.")
+        );
       }
 
       setProjectName("");
       setDescription("");
       setShowForm(false);
-      setSelectedProjectId(String(data.id));
+
+      if (data.id) {
+        setSelectedProjectId(String(data.id));
+      }
 
       await loadProjects();
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -196,7 +288,9 @@ export default function Workspace({ onLogout }) {
     }
   }
 
+  // --------------------------------
   // RUN AI ANALYSIS
+  // --------------------------------
 
   async function runAnalysis(e) {
     e.preventDefault();
@@ -215,22 +309,23 @@ export default function Workspace({ onLogout }) {
       const response = await fetch(`${API}/analysis/analyze`, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          ...headers,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           original_text: requestText.trim()
         })
       });
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.detail || "AI analysis failed.");
+        throw new Error(
+          getErrorMessage(data, "AI analysis failed.")
+        );
       }
 
       setAnalysisResult(data);
-
     } catch (err) {
       setAnalysisError(
         err.message || "Could not connect to the AI service."
@@ -240,7 +335,9 @@ export default function Workspace({ onLogout }) {
     }
   }
 
-  // SAVE BRIEF TO DATABASE
+  // --------------------------------
+  // SAVE BRIEF
+  // --------------------------------
 
   async function saveBrief() {
     if (!selectedProjectId) {
@@ -262,8 +359,8 @@ export default function Workspace({ onLogout }) {
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
+            ...headers,
+            "Content-Type": "application/json"
           },
           body: JSON.stringify({
             original_text: requestText.trim(),
@@ -281,10 +378,12 @@ export default function Workspace({ onLogout }) {
         }
       );
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
-        throw new Error(data.detail || "Could not save brief.");
+        throw new Error(
+          getErrorMessage(data, "Could not save brief.")
+        );
       }
 
       setSaveMessage(
@@ -292,7 +391,6 @@ export default function Workspace({ onLogout }) {
       );
 
       await loadSavedBriefs(selectedProjectId);
-
     } catch (err) {
       setSaveMessage(err.message);
     } finally {
@@ -300,7 +398,9 @@ export default function Workspace({ onLogout }) {
     }
   }
 
+  // --------------------------------
   // LOAD SAVED BRIEFS
+  // --------------------------------
 
   async function loadSavedBriefs(projectId = selectedProjectId) {
     if (!projectId) {
@@ -314,23 +414,18 @@ export default function Workspace({ onLogout }) {
     try {
       const response = await fetch(
         `${API}/projects/${projectId}/briefs`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
+        { headers }
       );
 
-      const data = await response.json();
+      const data = await readResponse(response);
 
       if (!response.ok) {
         throw new Error(
-          data.detail || "Could not load saved briefs."
+          getErrorMessage(data, "Could not load saved briefs.")
         );
       }
 
       setSavedBriefs(Array.isArray(data) ? data : []);
-
     } catch (err) {
       setBriefsError(err.message);
     } finally {
@@ -338,62 +433,77 @@ export default function Workspace({ onLogout }) {
     }
   }
 
+  // --------------------------------
+  // OPEN A SAVED BRIEF
+  // --------------------------------
+
+  function openBrief(brief) {
+    setRequestText(brief.original_text || "");
+
+    setAnalysisResult({
+      confirmed_requirements:
+        brief.confirmed_requirements || [],
+      unclear_requirements:
+        brief.unclear_requirements || [],
+      missing_requirements:
+        brief.missing_requirements || [],
+      client_questions:
+        brief.client_questions || [],
+      completeness_score:
+        brief.completeness_score || 0
+    });
+
+    setSelectedProjectId(String(brief.project_id));
+    setPage("Structured Brief");
+  }
+
+  // --------------------------------
+  // HELPERS
+  // --------------------------------
+
   const total = projects.length;
 
   const active = projects.filter(
-    p => p.status === "active"
+    project => project.status?.toLowerCase() === "active"
   ).length;
 
-  const resultSections = [
-    {
-      title: "Confirmed Requirements",
-      key: "confirmed_requirements",
-      color: "#0f9f75",
-      background: "#e9f7f0"
-    },
-    {
-      title: "Unclear Requirements",
-      key: "unclear_requirements",
-      color: "#b7791f",
-      background: "#fff7e6"
-    },
-    {
-      title: "Missing Requirements",
-      key: "missing_requirements",
-      color: "#d14c4c",
-      background: "#fff0f0"
-    },
-    {
-      title: "Questions for the Client",
-      key: "client_questions",
-      color: "#087f63",
-      background: "#edf8f3"
-    }
-  ];
+  const filteredProjects = projects.filter(project =>
+    `${project.name || ""} ${project.description || ""}`
+      .toLowerCase()
+      .includes(projectSearch.toLowerCase())
+  );
 
-  // DISPLAY ANALYSIS RESULTS
+  function navigateToAnalysis(projectId = selectedProjectId) {
+    setSelectedProjectId(String(projectId || ""));
+    setAnalysisError("");
+    setSaveMessage("");
+    setPage("AI Analysis");
+  }
 
   function renderAnalysisResults() {
     if (!analysisResult) return null;
 
     return (
-      <>
-        <div style={{
-          ...styles.card,
-          marginTop: 22,
-          textAlign: "center"
-        }}>
-          <div style={styles.muted}>
-            Requirements Completeness Score
-          </div>
+      <div style={{ marginTop: 22 }}>
+        <div
+          style={{
+            ...styles.card,
+            textAlign: "center"
+          }}
+        >
+          <p style={styles.muted}>Requirements Completeness Score</p>
 
-          <div style={{
-            fontSize: 46,
-            fontWeight: 800,
-            color: "#087f63",
-            margin: 12
-          }}>
-            {Math.round(analysisResult.completeness_score)}%
+          <div
+            style={{
+              fontSize: 48,
+              fontWeight: 800,
+              color: "#07865f",
+              margin: 10
+            }}
+          >
+            {Math.round(
+              Number(analysisResult.completeness_score) || 0
+            )}%
           </div>
 
           <p style={styles.muted}>
@@ -409,7 +519,7 @@ export default function Workspace({ onLogout }) {
               key={section.key}
               style={{
                 ...styles.card,
-                marginTop: 18
+                marginTop: 17
               }}
             >
               <h3 style={{ color: section.color }}>
@@ -423,81 +533,118 @@ export default function Workspace({ onLogout }) {
                   ))}
                 </ul>
               ) : (
-                <p style={styles.muted}>
-                  No items identified.
-                </p>
+                <p style={styles.muted}>No items identified.</p>
               )}
             </div>
           );
         })}
-      </>
+      </div>
     );
   }
+
+  function renderComingSoon(title) {
+    return (
+      <div style={{ ...styles.card, marginTop: 28 }}>
+        <div
+          style={{
+            width: 55,
+            height: 55,
+            display: "grid",
+            placeItems: "center",
+            borderRadius: 15,
+            background: "#e8f8f0",
+            color: "#07865f"
+          }}
+        >
+          <Sparkles size={26} />
+        </div>
+
+        <h2>{title}</h2>
+
+        <p style={styles.muted}>
+          This module is planned for the next BriefReady frontend
+          development stage. It is not connected yet.
+        </p>
+
+        <button
+          style={styles.primary}
+          onClick={() => setPage("Overview")}
+        >
+          Back to Overview <ArrowRight size={16} />
+        </button>
+      </div>
+    );
+  }
+
+  // --------------------------------
+  // MAIN WORKSPACE
+  // --------------------------------
 
   return (
     <div className="workspace-app" style={styles.app}>
 
       {/* SIDEBAR */}
 
-      <aside className="workspace-sidebar" style={styles.sidebar}>
-        <div style={styles.logo}>
-          BriefReady<span style={{ color: "#67d6b1" }}>.</span>
+      <aside className="workspace-sidebar">
+        <div className="workspace-brand">
+          <div className="workspace-brand-icon">B</div>
+
+          <div>
+            <strong>BriefReady</strong>
+            <span>WORKSPACE</span>
+          </div>
         </div>
 
-        <div style={{
-          color: "#8794ad",
-          fontSize: 11,
-          fontWeight: 700,
-          padding: "0 12px 12px"
-        }}>
-          WORKSPACE
-        </div>
-
-        <nav style={styles.nav}>
-          {navItems.map(item => (
-            <button
-              key={item.name}
-              onClick={() => setPage(item.name)}
-              style={{
-                ...styles.navButton,
-                color: page === item.name ? "white" : "#c2cce0",
-                background: page === item.name
-                  ? "linear-gradient(110deg, #087f63, #075c4b)"
-                  : "transparent",
-                width: "100%"
-              }}
+        <nav className="workspace-nav">
+          {navGroups.map(group => (
+            <section
+              className="workspace-nav-group"
+              key={group.title}
             >
-              <span style={{ marginRight: 12 }}>
-                {item.icon}
-              </span>
-              {item.name}
-            </button>
+              <p className="workspace-nav-heading">
+                {group.title}
+              </p>
+
+              {group.items.map(item => {
+                const Icon = item.icon;
+
+                return (
+                  <button
+                    key={item.page}
+                    type="button"
+                    disabled={item.soon}
+                    title={
+                      item.soon
+                        ? "This module is planned but not ready yet."
+                        : item.label
+                    }
+                    className={`workspace-nav-button ${
+                      page === item.page ? "active" : ""
+                    }`}
+                    onClick={() => setPage(item.page)}
+                  >
+                    <Icon size={18} strokeWidth={1.9} />
+
+                    <span>{item.label}</span>
+
+                    {item.soon && <small>SOON</small>}
+                  </button>
+                );
+              })}
+            </section>
           ))}
         </nav>
 
-        <div style={{
-          marginTop: "auto",
-          borderTop: "1px solid #2b3851",
-          paddingTop: 18
-        }}>
-          <div style={{
-            color: "#aab5ca",
-            fontSize: 12,
-            margin: "0 10px 14px"
-          }}>
-            Requirements intelligence workspace
-          </div>
+        <div className="workspace-sidebar-footer">
+          <p>AI-powered requirements intelligence</p>
 
           <button
+            type="button"
+            className="workspace-signout"
             onClick={onLogout}
-            style={{
-              ...styles.navButton,
-              width: "100%",
-              color: "#ffb6b6",
-              background: "transparent"
-            }}
           >
-            ↪ Sign out
+            <LogOut size={17} />
+            Sign out
           </button>
         </div>
       </aside>
@@ -506,48 +653,42 @@ export default function Workspace({ onLogout }) {
 
       <main className="workspace-main" style={styles.main}>
 
-        <header style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 15,
-          flexWrap: "wrap",
-          borderBottom: "1px solid #e5eaf1",
-          paddingBottom: 20
-        }}>
+        {/* TOP HEADER */}
+
+        <header className="br-top-header">
           <div>
-            <div style={{
-              fontSize: 13,
-              ...styles.muted
-            }}>
+            <div className="br-top-eyebrow">
               ASCENDRA / BRIEFREADY
             </div>
 
-            <h2 style={{
-              margin: "7px 0 0",
-              fontSize: 25
-            }}>
-              {page}
-            </h2>
+            <h2>{page}</h2>
           </div>
 
-          <div style={{
-            fontSize: 13,
-            color: "#66738a"
-          }}>
-            Project Intelligence Platform
+          <div className="br-header-actions">
+            <span>Project Intelligence Platform</span>
+
+            <button
+              type="button"
+              title="Refresh projects"
+              onClick={loadProjects}
+              className="br-icon-button"
+            >
+              <RefreshCw size={17} />
+            </button>
+
+            <div className="br-header-status">
+              <span />
+              Workspace active
+            </div>
           </div>
         </header>
 
         {error && (
-          <div style={{
-            background: "#fff0f0",
-            color: "#b42318",
-            padding: 13,
-            borderRadius: 8,
-            marginTop: 18
-          }}>
+          <div className="br-error-message">
             {error}
+            <button onClick={() => setError("")}>
+              <X size={15} />
+            </button>
           </div>
         )}
 
@@ -555,44 +696,149 @@ export default function Workspace({ onLogout }) {
 
         {page === "Overview" && (
           <div className="br-overview">
+
             <section className="br-welcome-row">
               <div>
-                <div className="br-eyebrow"><span className="br-eyebrow-dot" /> YOUR PROJECT COMMAND CENTRE</div>
-                <h1>Good to see you again.</h1>
-                <p>Bring every project requirement into focus. Turn uncertainty into a clear plan.</p>
+                <div className="br-eyebrow">
+                  <span className="br-eyebrow-dot" />
+                  YOUR PROJECT COMMAND CENTRE
+                </div>
+
+                <h1>Welcome to BriefReady.</h1>
+
+                <p>
+                  Bring every project requirement into focus.
+                  Turn uncertainty into a clear plan.
+                </p>
               </div>
-              <div className="br-date-pill"><span className="br-live-dot" /> Workspace active</div>
+
+              <div className="br-date-pill">
+                <span className="br-live-dot" />
+                Workspace active
+              </div>
             </section>
 
             <section className="br-hero-panel">
               <div className="br-hero-copy">
-                <div className="br-hero-kicker"><span>✦</span> BRIEFREADY INTELLIGENCE</div>
-                <h2>Clarity first.<br/><em>Better projects follow.</em></h2>
-                <p>Analyse client requests, uncover missing details and shape stronger project briefs — all in one workspace.</p>
-                <div className="br-hero-actions">
-                  <button className="br-btn-primary" onClick={() => { setPage("AI Analysis"); }}> <span>✧</span> Start AI analysis <b>→</b></button>
-                  <button className="br-btn-quiet" onClick={() => { setPage("Projects"); setShowForm(true); }}>＋ Create a project</button>
+                <div className="br-hero-kicker">
+                  <span>✦</span> BRIEFREADY INTELLIGENCE
                 </div>
-                <div className="br-trust-points"><span>✓ Clear requirements</span><span>✓ Smarter questions</span><span>✓ Structured briefs</span></div>
+
+                <h2>
+                  Clarity first.
+                  <br />
+                  <em>Better projects follow.</em>
+                </h2>
+
+                <p>
+                  Analyse client requests, uncover missing
+                  details and shape stronger project briefs —
+                  all in one workspace.
+                </p>
+
+                <div className="br-hero-actions">
+                  <button
+                    className="br-btn-primary"
+                    onClick={() => navigateToAnalysis()}
+                  >
+                    <Sparkles size={17} />
+                    Start AI analysis
+                    <ArrowRight size={16} />
+                  </button>
+
+                  <button
+                    className="br-btn-quiet"
+                    onClick={() => {
+                      setShowForm(true);
+                      setPage("Projects");
+                    }}
+                  >
+                    <Plus size={17} />
+                    Create a project
+                  </button>
+                </div>
+
+                <div className="br-trust-points">
+                  <span>✓ Clear requirements</span>
+                  <span>✓ Smarter questions</span>
+                  <span>✓ Structured briefs</span>
+                </div>
               </div>
-              <div className="br-visual" aria-label="BriefReady AI requirements illustration">
-                <div className="br-orbit br-orbit-one"/><div className="br-orbit br-orbit-two"/>
-                <div className="br-ai-core"><span className="br-ai-spark">✧</span><strong>AI</strong><small>INSIGHT ENGINE</small></div>
-                <div className="br-float-card br-float-top"><span className="br-float-icon">✧</span><div><b>AI intelligence</b><small>Finding project clarity</small></div><i/></div>
-                <div className="br-float-card br-float-bottom"><span className="br-float-check">✓</span><div><b>Requirements organised</b><small>Ready for your review</small></div></div>
-                <div className="br-orbit-node br-node-one">▤</div><div className="br-orbit-node br-node-two">☷</div><div className="br-orbit-node br-node-three">⌘</div><div className="br-orbit-node br-node-four">✓</div>
+
+              <div
+                className="br-visual"
+                aria-label="BriefReady AI illustration"
+              >
+                <div className="br-orbit br-orbit-one" />
+                <div className="br-orbit br-orbit-two" />
+
+                <div className="br-ai-core">
+                  <span className="br-ai-spark">✧</span>
+                  <strong>AI</strong>
+                  <small>INSIGHT ENGINE</small>
+                </div>
+
+                <div className="br-float-card br-float-top">
+                  <span className="br-float-icon">✧</span>
+                  <div>
+                    <b>AI intelligence</b>
+                    <small>Finding project clarity</small>
+                  </div>
+                </div>
+
+                <div className="br-float-card br-float-bottom">
+                  <span className="br-float-check">✓</span>
+                  <div>
+                    <b>Requirements organised</b>
+                    <small>Ready for your review</small>
+                  </div>
+                </div>
+
+                <div className="br-orbit-node br-node-one">▤</div>
+                <div className="br-orbit-node br-node-two">☷</div>
+                <div className="br-orbit-node br-node-three">⌘</div>
+                <div className="br-orbit-node br-node-four">✓</div>
               </div>
             </section>
 
+            {/* METRICS */}
+
             <section className="br-stat-grid">
               {[
-                ["Total projects", loading ? "…" : total, "Across your workspace", "▦", "green"],
-                ["Active projects", loading ? "…" : active, "Currently in progress", "↗", "mint"],
-                ["Analyses this session", analysisResult ? 1 : "—", "Latest AI activity", "✧", "blue"],
-                ["Pending decisions", "—", "Decision tracking", "◇", "amber"]
+                [
+                  "Total projects",
+                  loading ? "…" : total,
+                  "Across your workspace",
+                  "▦",
+                  "green"
+                ],
+                [
+                  "Active projects",
+                  loading ? "…" : active,
+                  "Currently in progress",
+                  "↗",
+                  "mint"
+                ],
+                [
+                  "Analyses this session",
+                  analysisResult ? 1 : "—",
+                  "Latest AI activity",
+                  "✧",
+                  "blue"
+                ],
+                [
+                  "Pending decisions",
+                  "—",
+                  "Decision tracking",
+                  "◇",
+                  "amber"
+                ]
               ].map(([label, value, note, icon, tone]) => (
                 <article className="br-stat-card" key={label}>
-                  <div className={`br-stat-icon ${tone}`}>{icon}</div>
+                  <div className={`br-stat-icon ${tone}`}>
+                    {icon}
+                  </div>
+
                   <div className="br-stat-label">{label}</div>
                   <div className="br-stat-value">{value}</div>
                   <div className="br-stat-note">{note}</div>
@@ -600,49 +846,128 @@ export default function Workspace({ onLogout }) {
               ))}
             </section>
 
+            {/* QUICK ACTIONS AND RECENT PROJECTS */}
+
             <section className="br-lower-grid">
               <article className="br-content-card br-quick-card">
-                <div className="br-card-heading"><div><span className="br-section-kicker">GET MOVING</span><h3>Your next step</h3></div><span className="br-heading-mark">✦</span></div>
-                <p>Start with a project or paste a client request to let BriefReady uncover what needs clarification.</p>
+                <div className="br-card-heading">
+                  <div>
+                    <span className="br-section-kicker">
+                      GET MOVING
+                    </span>
+                    <h3>Your next step</h3>
+                  </div>
+
+                  <span className="br-heading-mark">✦</span>
+                </div>
+
+                <p>
+                  Start with a project or analyse a client request
+                  to uncover what needs clarification.
+                </p>
+
                 <div className="br-quick-actions">
-                  <button onClick={() => { setPage("Projects"); setShowForm(true); }}><span>＋</span><div><b>Create a project</b><small>Set up a new workspace item</small></div><strong>→</strong></button>
-                  <button onClick={() => setPage("AI Analysis")}><span>✧</span><div><b>Analyse a request</b><small>Find gaps before development</small></div><strong>→</strong></button>
+                  <button
+                    onClick={() => {
+                      setShowForm(true);
+                      setPage("Projects");
+                    }}
+                  >
+                    <span><Plus size={20} /></span>
+                    <div>
+                      <b>Create a project</b>
+                      <small>Set up a new workspace item</small>
+                    </div>
+                    <strong>→</strong>
+                  </button>
+
+                  <button onClick={() => navigateToAnalysis()}>
+                    <span><Sparkles size={20} /></span>
+                    <div>
+                      <b>Analyse a request</b>
+                      <small>Find gaps before development</small>
+                    </div>
+                    <strong>→</strong>
+                  </button>
                 </div>
               </article>
+
               <article className="br-content-card br-project-card">
-                <div className="br-card-heading"><div><span className="br-section-kicker">WORKSPACE ACTIVITY</span><h3>Recent projects</h3></div><button className="br-text-link" onClick={() => setPage("Projects")}>View all →</button></div>
-                {loading ? <div className="br-empty-state">Loading your projects…</div> : projects.length === 0 ? <div className="br-empty-state">No projects yet. Create your first project to get started.</div> : projects.slice(0, 4).map(p => (
-                  <button className="br-project-row" key={p.id} onClick={() => { setSelectedProjectId(String(p.id)); setPage("AI Analysis"); setAnalysisResult(null); setSaveMessage(""); }}>
-                    <span className="br-project-avatar">{(p.name || "P").slice(0,1).toUpperCase()}</span>
-                    <span className="br-project-meta"><b>{p.name}</b><small>{p.description || "No description provided"}</small></span>
-                    <span className="br-project-status">{p.status || "Created"}</span><strong>→</strong>
+                <div className="br-card-heading">
+                  <div>
+                    <span className="br-section-kicker">
+                      WORKSPACE ACTIVITY
+                    </span>
+                    <h3>Recent projects</h3>
+                  </div>
+
+                  <button
+                    className="br-text-link"
+                    onClick={() => setPage("Projects")}
+                  >
+                    View all →
                   </button>
-                ))}
+                </div>
+
+                {loading ? (
+                  <div className="br-empty-state">
+                    Loading your projects…
+                  </div>
+                ) : projects.length === 0 ? (
+                  <div className="br-empty-state">
+                    No projects yet. Create your first project.
+                  </div>
+                ) : (
+                  projects.slice(0, 4).map(project => (
+                    <button
+                      className="br-project-row"
+                      key={project.id}
+                      onClick={() => {
+                        setSelectedProjectId(String(project.id));
+                        navigateToAnalysis(project.id);
+                      }}
+                    >
+                      <span className="br-project-avatar">
+                        {(project.name || "P")
+                          .slice(0, 1)
+                          .toUpperCase()}
+                      </span>
+
+                      <span className="br-project-meta">
+                        <b>{project.name}</b>
+                        <small>
+                          {project.description ||
+                            "No description provided"}
+                        </small>
+                      </span>
+
+                      <span className="br-project-status">
+                        {project.status || "Created"}
+                      </span>
+
+                      <strong>→</strong>
+                    </button>
+                  ))
+                )}
               </article>
             </section>
-            <div className="br-footer-note"><span>✦</span> Built for clarity. Designed for better decisions.</div>
+
+            <div className="br-footer-note">
+              <span>✦</span>
+              Built for clarity. Designed for better decisions.
+            </div>
           </div>
         )}
 
         {/* PROJECTS */}
 
         {page === "Projects" && (
-          <>
-            <div style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginTop: 28,
-              gap: 12,
-              flexWrap: "wrap"
-            }}>
+          <div style={{ marginTop: 28 }}>
+            <div className="br-page-heading">
               <div>
-                <h2 style={{ marginBottom: 5 }}>
-                  Your Projects
-                </h2>
-
+                <h2>Your Projects</h2>
                 <p style={styles.muted}>
-                  Create and manage your project requirements.
+                  Create and manage your project workspaces.
                 </p>
               </div>
 
@@ -650,7 +975,8 @@ export default function Workspace({ onLogout }) {
                 style={styles.primary}
                 onClick={() => setShowForm(!showForm)}
               >
-                ＋ New Project
+                {showForm ? <X size={17} /> : <Plus size={17} />}
+                {showForm ? "Close form" : "New Project"}
               </button>
             </div>
 
@@ -665,7 +991,6 @@ export default function Workspace({ onLogout }) {
                 <h3>Create a Project</h3>
 
                 <label>Project Name</label>
-
                 <input
                   required
                   minLength={2}
@@ -676,7 +1001,6 @@ export default function Workspace({ onLogout }) {
                 />
 
                 <label>Project Description</label>
-
                 <textarea
                   value={description}
                   onChange={e => setDescription(e.target.value)}
@@ -686,6 +1010,7 @@ export default function Workspace({ onLogout }) {
                 />
 
                 <button
+                  type="submit"
                   disabled={saving}
                   style={{
                     ...styles.primary,
@@ -697,67 +1022,58 @@ export default function Workspace({ onLogout }) {
               </form>
             )}
 
-            <div style={{
-              ...styles.card,
-              marginTop: 20
-            }}>
-              {loading ? (
-                <p>Loading projects...</p>
-              ) : projects.length === 0 ? (
-                <p style={styles.muted}>
-                  No projects found. Select New Project to create one.
-                </p>
-              ) : (
-                projects.map(p => (
-                  <div
-                    key={p.id}
-                    style={{
-                      padding: "17px 0",
-                      borderBottom: "1px solid #edf0f5"
-                    }}
-                  >
-                    <div style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 10
-                    }}>
-                      <b>{p.name}</b>
+            <div style={{ marginTop: 24 }}>
+              <div className="br-project-search">
+                <Search size={18} />
+                <input
+                  value={projectSearch}
+                  onChange={e => setProjectSearch(e.target.value)}
+                  placeholder="Search your projects..."
+                />
+              </div>
 
-                      <span style={{
-                        color: "#23865b",
-                        fontSize: 12
-                      }}>
-                        {p.status || "Created"}
-                      </span>
-                    </div>
-
-                    <p style={{
-                      ...styles.muted,
-                      fontSize: 13
-                    }}>
-                      {p.description || "No description provided"}
-                    </p>
-
-                    <button
-                      onClick={() => {
-                        setSelectedProjectId(String(p.id));
-                        setPage("AI Analysis");
-                        setAnalysisResult(null);
-                        setSaveMessage("");
-                      }}
-                      style={{
-                        ...styles.primary,
-                        padding: "9px 13px",
-                        fontSize: 12
-                      }}
+              <div style={{ ...styles.card, marginTop: 17 }}>
+                {loading ? (
+                  <p>Loading projects...</p>
+                ) : filteredProjects.length === 0 ? (
+                  <p style={styles.muted}>
+                    No matching projects found.
+                  </p>
+                ) : (
+                  filteredProjects.map(project => (
+                    <div
+                      key={project.id}
+                      className="br-managed-project"
                     >
-                      Analyze Requirements →
-                    </button>
-                  </div>
-                ))
-              )}
+                      <div>
+                        <h3>{project.name}</h3>
+                        <p style={styles.muted}>
+                          {project.description ||
+                            "No description provided"}
+                        </p>
+
+                        <span className="br-project-status">
+                          {project.status || "Created"}
+                        </span>
+                      </div>
+
+                      <button
+                        style={{
+                          ...styles.primary,
+                          padding: "10px 13px"
+                        }}
+                        onClick={() =>
+                          navigateToAnalysis(project.id)
+                        }
+                      >
+                        Analyse <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </>
+          </div>
         )}
 
         {/* AI ANALYSIS */}
@@ -765,27 +1081,35 @@ export default function Workspace({ onLogout }) {
         {page === "AI Analysis" && (
           <div style={{ marginTop: 28 }}>
             <div style={styles.card}>
+              <div className="br-section-kicker">
+                BRIEFREADY AI ENGINE
+              </div>
+
               <h2>AI Requirements Analysis</h2>
 
               <p style={styles.muted}>
-                Convert vague client requests into clear,
-                structured requirements using BriefReady AI.
+                Convert client requests into clear, structured
+                requirements using BriefReady AI.
               </p>
 
               <form onSubmit={runAnalysis}>
-
                 <label>Select Project</label>
 
                 <select
                   value={selectedProjectId}
-                  onChange={e => setSelectedProjectId(e.target.value)}
+                  onChange={e =>
+                    setSelectedProjectId(e.target.value)
+                  }
                   style={styles.input}
                 >
                   <option value="">Choose a project</option>
 
-                  {projects.map(p => (
-                    <option key={p.id} value={String(p.id)}>
-                      {p.name}
+                  {projects.map(project => (
+                    <option
+                      key={project.id}
+                      value={String(project.id)}
+                    >
+                      {project.name}
                     </option>
                   ))}
                 </select>
@@ -793,22 +1117,21 @@ export default function Workspace({ onLogout }) {
                 <label>Client's Project Request</label>
 
                 <textarea
-                  rows={8}
+                  rows={9}
                   value={requestText}
                   onChange={e => setRequestText(e.target.value)}
-                  placeholder="Example: I need a website for my college where students can view announcements, register for events and contact faculty..."
+                  placeholder="Paste the client's complete project request here..."
                   style={styles.input}
                 />
 
+                <div className="br-character-count">
+                  {requestText.length} characters
+                </div>
+
                 {analysisError && (
-                  <p style={{
-                    color: "#b42318",
-                    background: "#fff0f0",
-                    padding: 12,
-                    borderRadius: 8
-                  }}>
+                  <div className="br-error-message">
                     {analysisError}
-                  </p>
+                  </div>
                 )}
 
                 <button
@@ -819,55 +1142,61 @@ export default function Workspace({ onLogout }) {
                     opacity: analyzing ? 0.6 : 1
                   }}
                 >
+                  <Sparkles size={17} />
                   {analyzing
                     ? "Analyzing with AI..."
-                    : "✧ Analyze Requirements"}
+                    : "Analyze Requirements"}
                 </button>
               </form>
 
               {analysisResult && (
-                <div style={{ marginTop: 18 }}>
-
+                <div style={{ marginTop: 22 }}>
                   <button
                     type="button"
                     onClick={saveBrief}
                     disabled={savingBrief || !selectedProjectId}
                     style={{
                       ...styles.primary,
-                      background: "#0f9f75",
                       opacity:
-                        savingBrief || !selectedProjectId ? 0.6 : 1
+                        savingBrief || !selectedProjectId
+                          ? 0.6
+                          : 1
                     }}
                   >
+                    <Archive size={17} />
                     {savingBrief
                       ? "Saving Brief..."
                       : "Save Brief to Database"}
                   </button>
 
                   {saveMessage && (
-                    <p style={{
-                      color: saveMessage.startsWith("Brief saved")
-                        ? "#168653"
-                        : "#b42318",
-                      marginTop: 12
-                    }}>
+                    <p
+                      style={{
+                        color: saveMessage.startsWith("Brief saved")
+                          ? "#168653"
+                          : "#b42318",
+                        marginTop: 12
+                      }}
+                    >
                       {saveMessage}
                     </p>
                   )}
-
                 </div>
               )}
             </div>
 
             {analyzing && (
-              <div style={{
-                ...styles.card,
-                marginTop: 20,
-                textAlign: "center"
-              }}>
-                <p>BriefReady AI is analyzing your request...</p>
+              <div
+                style={{
+                  ...styles.card,
+                  marginTop: 20,
+                  textAlign: "center"
+                }}
+              >
+                <Sparkles size={28} color="#07865f" />
+                <h3>BriefReady AI is analysing your request...</h3>
                 <p style={styles.muted}>
-                  Please wait while Ollama processes the requirements.
+                  Please wait while the AI processes your requirements.
                 </p>
               </div>
             )}
@@ -882,7 +1211,7 @@ export default function Workspace({ onLogout }) {
                 }}
                 onClick={() => setPage("Structured Brief")}
               >
-                View Structured Brief →
+                View Structured Brief <ArrowRight size={16} />
               </button>
             )}
           </div>
@@ -893,10 +1222,14 @@ export default function Workspace({ onLogout }) {
         {page === "Structured Brief" && (
           <div style={{ marginTop: 28 }}>
             <div style={styles.card}>
+              <div className="br-section-kicker">
+                PROJECT DOCUMENTATION
+              </div>
+
               <h2>Structured Project Brief</h2>
 
               <p style={styles.muted}>
-                Organized project requirements generated by BriefReady AI.
+                Organised project requirements generated by BriefReady AI.
               </p>
 
               {!analysisResult ? (
@@ -907,30 +1240,29 @@ export default function Workspace({ onLogout }) {
                     style={styles.primary}
                     onClick={() => setPage("AI Analysis")}
                   >
-                    Start AI Analysis →
+                    Start AI Analysis <ArrowRight size={16} />
                   </button>
                 </>
               ) : (
                 <>
                   <h3>Original Client Request</h3>
 
-                  <p style={{
-                    background: "#f5f7fb",
-                    padding: 15,
-                    borderRadius: 8,
-                    lineHeight: 1.7
-                  }}>
+                  <p className="br-original-request">
                     {requestText}
                   </p>
 
                   <h3>Completeness Score</h3>
 
-                  <div style={{
-                    fontSize: 34,
-                    fontWeight: 800,
-                    color: "#087f63"
-                  }}>
-                    {Math.round(analysisResult.completeness_score)}%
+                  <div
+                    style={{
+                      fontSize: 38,
+                      fontWeight: 800,
+                      color: "#07865f"
+                    }}
+                  >
+                    {Math.round(
+                      Number(analysisResult.completeness_score) || 0
+                    )}%
                   </div>
 
                   {resultSections.map(section => (
@@ -955,15 +1287,19 @@ export default function Workspace({ onLogout }) {
                     </div>
                   ))}
 
-                  <p style={{
-                    ...styles.muted,
-                    fontSize: 12,
-                    borderTop: "1px solid #edf0f5",
-                    paddingTop: 12
-                  }}>
-                    This brief is stored in the BriefReady database.
-                    You can access it anytime through Saved Briefs.
-                  </p>
+                  <button
+                    style={{
+                      ...styles.primary,
+                      marginTop: 20
+                    }}
+                    onClick={saveBrief}
+                    disabled={savingBrief || !selectedProjectId}
+                  >
+                    <Archive size={17} />
+                    {savingBrief ? "Saving..." : "Save This Brief"}
+                  </button>
+
+                  {saveMessage && <p>{saveMessage}</p>}
                 </>
               )}
             </div>
@@ -974,12 +1310,15 @@ export default function Workspace({ onLogout }) {
 
         {page === "Saved Briefs" && (
           <div style={{ marginTop: 28 }}>
-
             <div style={styles.card}>
+              <div className="br-section-kicker">
+                YOUR DOCUMENT LIBRARY
+              </div>
+
               <h2>Saved Project Briefs</h2>
 
               <p style={styles.muted}>
-                Access and reopen your previously saved project requirements.
+                Access and reopen your previously saved project briefs.
               </p>
 
               <label>Select Project</label>
@@ -995,9 +1334,12 @@ export default function Workspace({ onLogout }) {
               >
                 <option value="">Choose a project</option>
 
-                {projects.map(p => (
-                  <option key={p.id} value={String(p.id)}>
-                    {p.name}
+                {projects.map(project => (
+                  <option
+                    key={project.id}
+                    value={String(project.id)}
+                  >
+                    {project.name}
                   </option>
                 ))}
               </select>
@@ -1007,11 +1349,12 @@ export default function Workspace({ onLogout }) {
                 onClick={() => loadSavedBriefs()}
                 disabled={loadingBriefs || !selectedProjectId}
               >
+                <Archive size={17} />
                 {loadingBriefs ? "Loading..." : "Load Saved Briefs"}
               </button>
 
               {briefsError && (
-                <p style={{ color: "#b42318" }}>
+                <p style={{ color: "#b42318", marginTop: 15 }}>
                   {briefsError}
                 </p>
               )}
@@ -1027,66 +1370,41 @@ export default function Workspace({ onLogout }) {
               {savedBriefs.map(brief => (
                 <div
                   key={brief.id}
-                  style={{
-                    borderTop: "1px solid #edf0f5",
-                    padding: "20px 0",
-                    marginTop: 20
-                  }}
+                  className="br-saved-brief"
                 >
-                  <div style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    gap: 12,
-                    flexWrap: "wrap"
-                  }}>
+                  <div className="br-saved-brief-heading">
                     <b>Brief #{brief.id}</b>
 
-                    <span style={{
-                      color: "#087f63",
-                      fontWeight: 700
-                    }}>
-                      {Math.round(brief.completeness_score)}%
+                    <span>
+                      {Math.round(
+                        Number(brief.completeness_score) || 0
+                      )}%
                     </span>
                   </div>
 
-                  <p style={{ lineHeight: 1.7 }}>
-                    {brief.original_text}
-                  </p>
+                  <p>{brief.original_text}</p>
 
-                  <p style={styles.muted}>
-                    Saved: {new Date(brief.created_at).toLocaleString()}
-                  </p>
+                  <small style={styles.muted}>
+                    Saved:{" "}
+                    {brief.created_at
+                      ? new Date(brief.created_at).toLocaleString()
+                      : "Date unavailable"}
+                  </small>
 
-                  <button
-                    style={{
-                      ...styles.primary,
-                      padding: "9px 14px"
-                    }}
-                    onClick={() => {
-                      setRequestText(brief.original_text);
-
-                      setAnalysisResult({
-                        confirmed_requirements:
-                          brief.confirmed_requirements,
-                        unclear_requirements:
-                          brief.unclear_requirements,
-                        missing_requirements:
-                          brief.missing_requirements,
-                        client_questions:
-                          brief.client_questions,
-                        completeness_score:
-                          brief.completeness_score
-                      });
-
-                      setSelectedProjectId(String(brief.project_id));
-                      setPage("Structured Brief");
-                    }}
-                  >
-                    Open Brief →
-                  </button>
+                  <div>
+                    <button
+                      style={{
+                        ...styles.primary,
+                        padding: "9px 14px",
+                        marginTop: 13
+                      }}
+                      onClick={() => openBrief(brief)}
+                    >
+                      Open Brief <ArrowRight size={15} />
+                    </button>
+                  </div>
                 </div>
               ))}
-
             </div>
           </div>
         )}
@@ -1094,10 +1412,11 @@ export default function Workspace({ onLogout }) {
         {/* DECISIONS */}
 
         {page === "Decisions" && (
-          <div style={{
-            ...styles.card,
-            marginTop: 28
-          }}>
+          <div style={{ ...styles.card, marginTop: 28 }}>
+            <div className="br-section-kicker">
+              CLIENT COLLABORATION
+            </div>
+
             <h2>Decision Tracking</h2>
 
             <p style={styles.muted}>
@@ -1105,18 +1424,31 @@ export default function Workspace({ onLogout }) {
             </p>
 
             <p>
-              Decision management will be connected to the backend
-              in the next development step.
+              The Decisions interface is planned for the next
+              development stage. Decision management is not yet
+              connected to the backend.
             </p>
 
             <button
               style={styles.primary}
               onClick={() => setPage("AI Analysis")}
             >
-              Go to AI Analysis →
+              Go to AI Analysis <ArrowRight size={16} />
             </button>
           </div>
         )}
+
+        {/* PLANNED MODULES */}
+
+        {[
+          "Requirements",
+          "Evidence Ledger",
+          "Clarity Chat",
+          "Conflicts & Dependencies",
+          "Client Questions",
+          "Checklist",
+          "Settings"
+        ].includes(page) && renderComingSoon(page)}
 
       </main>
     </div>

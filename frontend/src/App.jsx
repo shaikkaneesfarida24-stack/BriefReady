@@ -1,4 +1,7 @@
 
+
+
+
 import { useEffect, useState } from "react";
 import {
   ArrowRight, Sparkles, ShieldCheck, FileCheck2,
@@ -228,6 +231,16 @@ setIsAuthenticated(true);
     setIsSubmitting(false);
   }
 };
+if (isAuthenticated) {
+  return (
+    <Workspace
+      onLogout={() => {
+        localStorage.removeItem("briefready_token");
+        setIsAuthenticated(false);
+      }}
+    />
+  );
+}
 if (isAuthenticated) {
   return (
     <Workspace
@@ -760,3 +773,6 @@ function Feature({ icon, title, description, number }) {
 
 
 export default App;
+
+
+
