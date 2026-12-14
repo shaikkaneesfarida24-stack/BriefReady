@@ -1,12 +1,12 @@
-
+from app.routers import chat
 import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
-from app.models import models
-from app.routers import auth, analysis, projects, briefs
+from app.models import models, extra
+from app.routers import auth, analysis, projects, briefs, decisions, insights, workspace
 
 
 # Create database tables
@@ -58,6 +58,11 @@ app.include_router(auth.router)
 app.include_router(analysis.router)
 app.include_router(projects.router)
 app.include_router(briefs.router)
+app.include_router(chat.router)
+app.include_router(decisions.router)
+app.include_router(insights.router)
+app.include_router(workspace.router)
+app.include_router(workspace.account)
 
 
 # Root endpoint

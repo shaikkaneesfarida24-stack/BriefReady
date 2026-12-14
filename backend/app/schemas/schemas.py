@@ -3,6 +3,7 @@ from pydantic import BaseModel, EmailStr, Field
 from typing import Optional
 from datetime import datetime
 
+
 # USER SCHEMAS
 
 class UserCreate(BaseModel):
@@ -10,9 +11,11 @@ class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
 
+
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
 
 class UserResponse(BaseModel):
     id: int
@@ -22,11 +25,13 @@ class UserResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
 # PROJECT SCHEMAS
 
 class ProjectCreate(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     description: Optional[str] = ""
+
 
 class ProjectResponse(BaseModel):
     id: int
@@ -38,10 +43,19 @@ class ProjectResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=200)
+    description: Optional[str] = None
+    status: Optional[str] = None
+
+
 # REQUEST ANALYSIS SCHEMAS
 
 class RequestCreate(BaseModel):
+    project_id: int = Field(gt=0)
     original_text: str = Field(min_length=10)
+
 
 class AnalysisResponse(BaseModel):
     confirmed_requirements: list[str]
@@ -50,11 +64,8 @@ class AnalysisResponse(BaseModel):
     client_questions: list[str]
     completeness_score: float
 
-class ProjectUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=2, max_length=200)
-    description: Optional[str] = None
-    status: Optional[str] = None
-from pydantic import Field
+
+# BRIEF SCHEMAS
 
 class BriefSaveRequest(BaseModel):
     original_text: str = Field(min_length=10)

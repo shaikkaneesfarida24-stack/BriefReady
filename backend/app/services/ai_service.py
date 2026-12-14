@@ -382,3 +382,70 @@ Analyze the client request now.
     result["completeness_score"] = round(score, 1)
 
     return result
+
+def chat_with_briefready(prompt: str) -> str:
+    """Send a chat prompt to the existing Gemini model."""
+
+    if not GEMINI_API_KEY:
+        raise RuntimeError("GEMINI_API_KEY is not configured.")
+
+    payload = {
+        "model": MODEL_NAME,
+        "input": prompt,
+        "store": False,
+        "generation_config": {
+            "thinking_level": "low"
+        }
+    }
+
+    req = urllib.request.Request(
+        GEMINI_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": GEMINI_API_KEY,
+            "Api-Revision": "2026-05-20"
+        },
+        method="POST"
+    )
+
+    try:
+        with gemini_opener.open(req, timeout=90) as response:
+            api_result = json.loads(
+                response.read().decode("utf-8")
+            )
+
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        raise RuntimeError(
+            f"Gemini API error ({error.code}): {details[:500]}"
+        ) from error
+
+    except (urllib.error.URLError, socket.timeout, TimeoutError) as error:
+        raise RuntimeError(
+            f"Gemini connection failed: {error}"
+        ) from error
+
+    text_parts = []
+
+    for step in api_result.get("steps", []):
+        if not isinstance(step, dict):
+            continue
+
+        if step.get("type") != "model_output":
+            continue
+
+        for part in step.get("content", []):
+            if (
+                isinstance(part, dict)
+                and part.get("type") == "text"
+                and isinstance(part.get("text"), str)
+            ):
+                text_parts.append(part["text"])
+
+    answer = "\n".join(text_parts).strip()
+
+    if not answer:
+        raise RuntimeError("Gemini returned an empty response.")
+
+    return answer

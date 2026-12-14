@@ -28,6 +28,7 @@ import {
 import "./Workspace.css";
 import "./WorkspaceShell.css";
 import Overview from "./Overview";
+import Modules, { MODULE_PAGES } from "./Modules";
 import { ProfileMenu, ProfilePage, initials } from "./Profile";
 
 // Use the configured API URL, or the existing deployed backend.
@@ -47,18 +48,18 @@ const navGroups = [
   {
     title: "INTELLIGENCE",
     items: [
-      { label: "Requirements", page: "Requirements", icon: ListChecks, soon: true },
-      { label: "Evidence Ledger", page: "Evidence Ledger", icon: FileSearch, soon: true },
-      { label: "Clarity Chat", page: "Clarity Chat", icon: MessageCircle, soon: true },
-      { label: "Conflicts & Dependencies", page: "Conflicts & Dependencies", icon: GitBranch, soon: true }
+      { label: "Requirements", page: "Requirements", icon: ListChecks },
+      { label: "Evidence Ledger", page: "Evidence Ledger", icon: FileSearch },
+      { label: "Clarity Chat", page: "Clarity Chat", icon: MessageCircle },
+      { label: "Conflicts & Dependencies", page: "Conflicts & Dependencies", icon: GitBranch }
     ]
   },
   {
     title: "CLIENT",
     items: [
-      { label: "Client Questions", page: "Client Questions", icon: MessagesSquare, soon: true },
+      { label: "Client Questions", page: "Client Questions", icon: MessagesSquare },
       { label: "Decisions", page: "Decisions", icon: CheckSquare },
-      { label: "Checklist", page: "Checklist", icon: ListChecks, soon: true }
+      { label: "Checklist", page: "Checklist", icon: ListChecks }
     ]
   },
   {
@@ -72,7 +73,7 @@ const navGroups = [
     title: "ACCOUNT",
     items: [
       { label: "Profile", page: "Profile", icon: User },
-      { label: "Settings", page: "Settings", icon: Settings, soon: true }
+      { label: "Settings", page: "Settings", icon: Settings }
     ]
   }
 ];
@@ -161,7 +162,10 @@ const styles = {
 };
 
 function getErrorMessage(data, fallback) {
-  return data?.detail || data?.message || fallback;
+  const d = data?.detail;
+  if (Array.isArray(d)) return d.map(x => x?.msg || "Invalid input.").join(" ");
+  if (d && typeof d === "object") return d.message || fallback;
+  return d || data?.message || fallback;
 }
 
 async function readResponse(response) {
@@ -343,6 +347,11 @@ async function loadProjects() {
       return;
     }
 
+    if (!selectedProjectId) {
+      setAnalysisError("Please choose a project first.");
+      return;
+    }
+
     setAnalyzing(true);
     setAnalysisError("");
     setAnalysisResult(null);
@@ -356,6 +365,7 @@ async function loadProjects() {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          project_id: Number(selectedProjectId),
           original_text: requestText.trim()
         })
       });
@@ -676,19 +686,6 @@ async function loadProjects() {
               })}
             </section>
           ))}
-        <section className="workspace-nav-group">
-            <p className="workspace-nav-heading">COMING SOON</p>
-            {soonItems.map(item => {
-              const Icon = item.icon;
-              return (
-                <button key={item.page} type="button" disabled className="workspace-nav-button" title={item.label}>
-                  <Icon size={18} strokeWidth={1.9} />
-                  <span>{item.label}</span>
-                  <small>SOON</small>
-                </button>
-              );
-            })}
-          </section>
         </nav>
 
         <div className="workspace-sidebar-footer">
@@ -1236,46 +1233,9 @@ async function loadProjects() {
           </div>
         )}
 
-        {/* DECISIONS */}
-
-        {page === "Decisions" && (
-          <div style={{ ...styles.card, marginTop: 28 }}>
-            <div className="br-section-kicker">
-              CLIENT COLLABORATION
-            </div>
-
-            <h2>Decision Tracking</h2>
-
-            <p style={styles.muted}>
-              Track confirmed client decisions and pending clarifications.
-            </p>
-
-            <p>
-              The Decisions interface is planned for the next
-              development stage. Decision management is not yet
-              connected to the backend.
-            </p>
-
-            <button
-              style={styles.primary}
-              onClick={() => setPage("AI Analysis")}
-            >
-              Go to AI Analysis <ArrowRight size={16} />
-            </button>
-          </div>
+        {MODULE_PAGES.includes(page) && (
+          <Modules page={page} API={API} projects={projects} onLogout={onLogout} />
         )}
-
-        {/* PLANNED MODULES */}
-
-        {[
-          "Requirements",
-          "Evidence Ledger",
-          "Clarity Chat",
-          "Conflicts & Dependencies",
-          "Client Questions",
-          "Checklist",
-          "Settings"
-        ].includes(page) && renderComingSoon(page)}
 
       </main>
        <MiniChat
